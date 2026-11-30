@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@sentry/react": "^10.71.0",
+    "@sentry/react": "^11.19.0",
     "i18next": "^26.4.0",
     "mixpanel-browser": "^2.86.0",
     "react": "^19.3.1",
