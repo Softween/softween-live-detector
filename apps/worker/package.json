@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@sentry/cloudflare": "^10.71.0",
-    "hono": "^4.13.23",
+    "hono": "^5.0.1",
     "shared": "workspace:*",
     "zod": "^4.6.7"
   },
