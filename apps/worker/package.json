@@ -12,7 +12,7 @@
     "db:migrate:remote": "wrangler d1 migrations apply live-checker-db --remote"
   },
   "dependencies": {
-    "@sentry/cloudflare": "^10.71.0",
+    "@sentry/cloudflare": "^11.26.0",
     "hono": "^4.13.23",
     "shared": "workspace:*",
     "zod": "^4.6.7"
