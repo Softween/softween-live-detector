@@ -15,16 +15,16 @@ Real-time website uptime monitoring and public status page platform. Monitors HT
 pnpm install                     # Install all workspace deps
 pnpm dev:worker                  # Hono API (:8787)
 pnpm dev:web                     # Vite frontend (proxies /api → :8787)
-pnpm build:shared                # Build shared types package
 pnpm build:web                   # Build React app
-pnpm deploy:worker               # Deploy Worker to Cloudflare
-pnpm deploy:web                  # Deploy Pages to Cloudflare
+pnpm --filter worker run deploy  # Deploy the Worker by hand (a push to main does it, see CI/CD)
 pnpm typecheck                   # Typecheck all packages
 
 # Database
 pnpm db:migrate:local            # Apply D1 migrations locally
 pnpm db:migrate:remote           # Apply to production D1
 ```
+
+Three scripts in the root `package.json` do not work: `build:shared` (`shared` is imported as TypeScript source and has no build), `deploy:web` (`web` has no deploy script) and `deploy:worker` (without `run`, pnpm starts its own `deploy` command).
 
 ## Tech Stack
 
@@ -40,8 +40,8 @@ pnpm db:migrate:remote           # Apply to production D1
 ### Web (`apps/web`)
 - **Build**: Vite 7 + React 19 + TypeScript
 - **Routing**: React Router 7
-- **Styling**: Tailwind CSS + shadcn/ui
-- **State**: React Hook Form + context-based auth
+- **Styling**: Tailwind CSS 3, own components in `src/components/ui`
+- **State**: React context for auth and theme
 - **Charts**: Recharts
 - **i18n**: react-i18next (TR/EN)
 - **Analytics**: Mixpanel
@@ -149,9 +149,5 @@ Email (Gmail API), Telegram, Webhooks — with 15-min cooldown, slow response de
 
 ## graphify
 
-This project has a graphify knowledge graph at graphify-out/.
-
-Rules:
-- Before answering architecture or codebase questions, read graphify-out/GRAPH_REPORT.md for god nodes and community structure
-- If graphify-out/wiki/index.md exists, navigate it instead of reading raw files
-- After modifying code files in this session, run `python3 -c "from graphify.watch import _rebuild_code; from pathlib import Path; _rebuild_code(Path('.'))"` to keep the graph current
+`graphify-out/GRAPH_REPORT.md` is a short map of this repo's code (main nodes, communities) and a starting point for
+architecture questions. Its first line carries the date and nothing refreshes it by itself: newer code is not in it.
