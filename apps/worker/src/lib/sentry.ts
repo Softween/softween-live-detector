@@ -6,15 +6,26 @@ import {
 import type { ErrorEvent, SeverityLevel, CloudflareOptions } from '@sentry/cloudflare';
 import type { Env } from '../env';
 
+// headers whose name contains one of these can hold the visitor's address or user name
+const IP_HEADERS = ['forwarded', '-ip', 'remote-', 'via', '-user'];
+
 function sentryOptions(env: Env): CloudflareOptions {
   return {
     dsn: env.SENTRY_DSN,
     environment: env.ENVIRONMENT ?? 'development',
     release: `softween-live-detector@${env.SENTRY_RELEASE ?? 'unknown'}`,
     tracesSampleRate: 0.5,
-    _experiments: {
-      enableLogs: true,
+    // Sentry 11 sends IP addresses, cookies, request bodies and query values unless each is turned off
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: { request: { deny: IP_HEADERS }, response: { deny: IP_HEADERS } },
+      httpBodies: [],
+      databaseQueryData: false,
+      queues: false,
     },
+    // the rate limiter's KV keys hold the visitor's IP address
+    ignoreSpans: [{ attributes: { 'db.system.name': 'cloudflare-kv' } }],
     beforeSend(event: ErrorEvent) {
       if (event.request?.headers) {
         delete event.request.headers['authorization'];
@@ -26,7 +37,7 @@ function sentryOptions(env: Env): CloudflareOptions {
 }
 
 export function withSentryHandlers(handler: ExportedHandler<Env>): ExportedHandler<Env> {
-  return withSentry<Env>(sentryOptions, handler);
+  return withSentry(sentryOptions, handler);
 }
 
 export function captureException(
