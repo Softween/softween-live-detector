@@ -1,22 +1,21 @@
 import { Hono } from 'hono';
 import { getPublishedPosts, getPostBySlug, getRecentPosts } from '../services/blog.service';
 import { generateAIBlogContent } from '../services/ai-blog.service';
+import { isAdminKey } from '../lib/admin-key';
 import type { Env } from '../env';
 
 const blog = new Hono<{ Bindings: Env }>();
 
-// Manual AI blog generation trigger (admin only via secret query param)
+// Manual AI blog generation trigger (admin only: Authorization: Bearer <JWT_SECRET>)
 blog.post('/generate-ai', async (c) => {
-  const secret = c.req.query('secret');
-  if (secret !== c.env.JWT_SECRET) return c.json({ error: 'Unauthorized' }, 401);
+  if (!isAdminKey(c.req.header('Authorization'), c.env.JWT_SECRET)) return c.json({ error: 'Unauthorized' }, 401);
   const count = await generateAIBlogContent(c.env);
   return c.json({ generated: count });
 });
 
 // Preview AI output without saving (admin only)
 blog.post('/preview-ai', async (c) => {
-  const secret = c.req.query('secret');
-  if (secret !== c.env.JWT_SECRET) return c.json({ error: 'Unauthorized' }, 401);
+  if (!isAdminKey(c.req.header('Authorization'), c.env.JWT_SECRET)) return c.json({ error: 'Unauthorized' }, 401);
   const { previewAIBlogContent } = await import('../services/ai-blog.service');
   const result = await previewAIBlogContent(c.env);
   return c.json(result);
