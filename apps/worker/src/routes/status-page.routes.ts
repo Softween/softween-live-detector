@@ -151,7 +151,7 @@ statusPage.get('/s/:slug', async (c) => {
 // Subscribe to status page
 statusPage.post('/s/:slug/subscribe', async (c) => {
   const slug = c.req.param('slug');
-  const body = await c.req.json();
+  const body = await c.req.json<{ email?: unknown } | null>();
   const email = body?.email;
   if (!email || typeof email !== 'string') return c.json({ error: 'Email gerekli' }, 400);
 
