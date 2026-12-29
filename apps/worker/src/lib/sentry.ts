@@ -5,6 +5,7 @@ import {
 } from '@sentry/cloudflare';
 import type { ErrorEvent, SeverityLevel, CloudflareOptions } from '@sentry/cloudflare';
 import type { Env } from '../env';
+import { hidePathTokens } from './path-tokens';
 
 // headers whose name contains one of these can hold the visitor's address or user name
 const IP_HEADERS = ['forwarded', '-ip', 'remote-', 'via', '-user'];
@@ -24,8 +25,14 @@ function sentryOptions(env: Env): CloudflareOptions {
       databaseQueryData: false,
       queues: false,
     },
-    // the rate limiter's KV keys hold the visitor's IP address
-    ignoreSpans: [{ attributes: { 'db.system.name': 'cloudflare-kv' } }],
+    ignoreSpans: [
+      // the rate limiter's KV keys hold the visitor's IP address
+      { attributes: { 'db.system.name': 'cloudflare-kv' } },
+      // the addresses we call hold customers' Telegram bot tokens, webhook paths and keys
+      { attributes: { 'sentry.op': 'http.client' } },
+    ],
+    beforeBreadcrumb: (breadcrumb) => (breadcrumb.category === 'fetch' ? null : breadcrumb),
+    beforeSendSpan: (span) => ({ ...span, attributes: hidePathTokens(span.attributes) }),
     beforeSend(event: ErrorEvent) {
       if (event.request?.headers) {
         delete event.request.headers['authorization'];
