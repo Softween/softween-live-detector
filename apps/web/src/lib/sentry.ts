@@ -9,9 +9,8 @@ export function initSentry() {
     environment: import.meta.env.MODE,
     release: 'softween-live-detector-web@0.0.1',
     tracesSampleRate: 0.5,
-    _experiments: {
-      enableLogs: true,
-    },
+    // Sentry 11 sends IP addresses, cookies and request bodies unless each is turned off
+    dataCollection: { userInfo: false, cookies: false, httpBodies: [] },
     integrations: [
       Sentry.browserTracingIntegration(),
       Sentry.replayIntegration({
