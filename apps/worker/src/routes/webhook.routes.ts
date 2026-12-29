@@ -11,7 +11,7 @@ const webhooks = new Hono<WebhookEnv>();
 
 // Test webhook
 webhooks.post('/test', authMiddleware, async (c) => {
-  const { url } = await c.req.json();
+  const { url } = await c.req.json<{ url?: string }>();
   if (!url) return c.json({ error: 'URL gerekli' }, 400);
 
   const userId = c.get('userId');

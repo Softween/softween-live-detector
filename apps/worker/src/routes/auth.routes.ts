@@ -164,7 +164,7 @@ auth.post('/reset-password', async (c) => {
 });
 
 auth.post('/verify-email', async (c) => {
-  const body = await c.req.json();
+  const body = await c.req.json<{ token?: unknown } | null>();
   const token = body?.token;
 
   if (!token || typeof token !== 'string') {
