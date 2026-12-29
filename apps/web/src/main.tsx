@@ -6,7 +6,7 @@ import { AuthProvider } from './context/AuthContext';
 import { initSentry } from './lib/sentry';
 import { MIXPANEL_TOKEN, mixpanelEnabled } from './lib/analytics';
 import App from './App';
-import './i18n';
+import { i18nReady } from './i18n';
 import './index.css';
 
 // Initialize Sentry before rendering
@@ -34,27 +34,29 @@ if (mixpanelEnabled) {
   }
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <App />
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            duration: 3000,
-            style: {
-              fontSize: '13px',
-              background: '#18181b',
-              color: '#fafafa',
-              border: '1px solid #27272a',
-              borderRadius: '8px',
-            },
-            success: { iconTheme: { primary: '#10b981', secondary: '#18181b' } },
-            error: { iconTheme: { primary: '#ef4444', secondary: '#18181b' }, duration: 4000 },
-          }}
-        />
-      </AuthProvider>
-    </BrowserRouter>
-  </StrictMode>,
+i18nReady.finally(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <BrowserRouter>
+        <AuthProvider>
+          <App />
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              duration: 3000,
+              style: {
+                fontSize: '13px',
+                background: '#18181b',
+                color: '#fafafa',
+                border: '1px solid #27272a',
+                borderRadius: '8px',
+              },
+              success: { iconTheme: { primary: '#10b981', secondary: '#18181b' } },
+              error: { iconTheme: { primary: '#ef4444', secondary: '#18181b' }, duration: 4000 },
+            }}
+          />
+        </AuthProvider>
+      </BrowserRouter>
+    </StrictMode>,
+  ),
 );

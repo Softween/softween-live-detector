@@ -41,7 +41,8 @@ const initI18n = async () => {
   });
 };
 
-initI18n();
+// main.tsx renders after this: a page drawn before init shows raw keys and is not redrawn
+export const i18nReady = initI18n();
 
 // Update HTML lang attribute when language changes
 const updateLang = (lng: string) => {
