@@ -64,7 +64,7 @@ teams.post('/invite', authMiddleware, async (c) => {
 });
 
 teams.post('/accept-invite', authMiddleware, async (c) => {
-  const { token } = await c.req.json();
+  const { token } = await c.req.json<{ token?: string }>();
   if (!token) return c.json({ error: 'Token gerekli' }, 400);
 
   const userId = c.get('userId');
