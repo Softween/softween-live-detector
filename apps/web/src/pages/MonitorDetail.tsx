@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import type { Monitor, MonitorStats, Check, DailyUptime } from 'shared';
@@ -507,7 +508,7 @@ export default function MonitorDetail() {
   );
 }
 
-function getTimeSince(dateStr: string, t: (key: string, options?: Record<string, unknown>) => string): string {
+function getTimeSince(dateStr: string, t: TFunction): string {
   const diff = Date.now() - new Date(dateStr + 'Z').getTime();
   const minutes = Math.floor(diff / 60000);
   if (minutes < 1) return t('time.justNow');
