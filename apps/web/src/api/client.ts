@@ -25,7 +25,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (!response.ok) {
     const fallback = i18n.t('common.error');
     const data = await response.json().catch(() => ({ error: fallback }));
-    throw new ApiError(response.status, data.error || fallback);
+    throw new ApiError(response.status, (i18n.language === 'en' && data.error_en) || data.error || fallback);
   }
 
   return response.json();

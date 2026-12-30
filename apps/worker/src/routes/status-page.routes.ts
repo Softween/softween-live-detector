@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { updateStatusPageSchema } from 'shared';
+import { subscribeStatusPageSchema, updateStatusPageSchema } from 'shared';
 import type { StatusPage, IncidentUpdate } from 'shared';
 import { authMiddleware } from '../middleware/auth';
 import type { Env } from '../env';
@@ -151,9 +151,8 @@ statusPage.get('/s/:slug', async (c) => {
 // Subscribe to status page
 statusPage.post('/s/:slug/subscribe', async (c) => {
   const slug = c.req.param('slug');
-  const body = await c.req.json<{ email?: unknown } | null>();
-  const email = body?.email;
-  if (!email || typeof email !== 'string') return c.json({ error: 'Email gerekli' }, 400);
+  const parsed = subscribeStatusPageSchema.safeParse(await c.req.json());
+  if (!parsed.success) return c.json({ error: parsed.error.issues[0].message }, 400);
 
   const page = await c.env.DB.prepare(
     'SELECT id FROM status_pages WHERE slug = ? AND is_public = 1',
@@ -165,7 +164,7 @@ statusPage.post('/s/:slug/subscribe', async (c) => {
   try {
     await c.env.DB.prepare(
       'INSERT INTO status_page_subscribers (id, status_page_id, email, token, confirmed) VALUES (?, ?, ?, ?, 1)',
-    ).bind(crypto.randomUUID(), page.id, email, token).run();
+    ).bind(crypto.randomUUID(), page.id, parsed.data.email, token).run();
   } catch {
     // Already subscribed - ignore duplicate
   }

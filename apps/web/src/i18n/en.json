@@ -238,7 +238,7 @@
     "accountInfo": "Account Info",
     "verified": "Verified",
     "emailNotVerified": "Email not verified",
-    "emailNotVerifiedDesc": "Please check your inbox and verify your email address.",
+    "emailNotVerifiedDesc": "Please check your inbox and verify your email address. Until then, monitor alerts are not sent by email.",
     "resendVerification": "Resend verification email",
     "verificationSent": "Verification email sent!",
     "changePassword": "Change Password",

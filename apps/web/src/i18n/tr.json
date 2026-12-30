@@ -238,7 +238,7 @@
     "accountInfo": "Hesap Bilgileri",
     "verified": "Doğrulanmış",
     "emailNotVerified": "Email doğrulanmamış",
-    "emailNotVerifiedDesc": "Lütfen gelen kutunuzu kontrol edin ve email adresinizi doğrulayın.",
+    "emailNotVerifiedDesc": "Lütfen gelen kutunuzu kontrol edin ve email adresinizi doğrulayın. Doğrulayana kadar monitör uyarıları emaille gönderilmez.",
     "resendVerification": "Doğrulama emailini tekrar gönder",
     "verificationSent": "Doğrulama emaili gönderildi!",
     "changePassword": "Şifre Değiştir",

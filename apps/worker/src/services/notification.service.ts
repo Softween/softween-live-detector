@@ -1,4 +1,5 @@
 import { sendEmail, buildDownEmailHtml, buildUpEmailHtml, buildSlowResponseEmailHtml } from '../lib/resend';
+import { ESTABLISHED } from '../lib/limits';
 import type { Env } from '../env';
 
 async function sendTelegramMessage(botToken: string, chatId: string, text: string): Promise<boolean> {
@@ -17,6 +18,17 @@ async function sendTelegramMessage(botToken: string, chatId: string, text: strin
   }
 }
 
+// An address nobody verified may be a stranger's
+async function sendAlertEmail(
+  user: { email: string; email_verified: number; established: number },
+  subject: string,
+  html: string,
+  env: Env,
+) {
+  if (user.email_verified !== 1) return 'refused';
+  return sendEmail({ kind: user.established === 1 ? 'alert' : 'alert_new', to: user.email, subject, html }, '', env);
+}
+
 export async function sendStatusNotification(
   monitorId: string,
   type: 'down' | 'up',
@@ -24,7 +36,7 @@ export async function sendStatusNotification(
   env: Env,
 ): Promise<void> {
   const monitor = await env.DB.prepare(
-    `SELECT m.name, m.url, m.user_id, u.email, ns.email_enabled, ns.cooldown_minutes, ns.webhook_url, ns.webhook_enabled,
+    `SELECT m.name, m.url, m.user_id, u.email, u.email_verified, ${ESTABLISHED} AS established, ns.email_enabled, ns.cooldown_minutes, ns.webhook_url, ns.webhook_enabled,
             ns.telegram_enabled, ns.telegram_bot_token, ns.telegram_chat_id
      FROM monitors m
      JOIN users u ON m.user_id = u.id
@@ -37,6 +49,8 @@ export async function sendStatusNotification(
       url: string;
       user_id: string;
       email: string;
+      email_verified: number;
+      established: number;
       email_enabled: number | null;
       cooldown_minutes: number | null;
       webhook_url: string | null;
@@ -71,9 +85,10 @@ export async function sendStatusNotification(
       ? buildDownEmailHtml(monitor.name, monitor.url, errorMessage || 'Bilinmeyen hata')
       : buildUpEmailHtml(monitor.name, monitor.url);
 
-  const sent = await sendEmail({ to: monitor.email, subject, html }, '', env);
+  const mail = await sendAlertEmail(monitor, subject, html, env);
 
-  if (sent) {
+  // Logged without a mail too: the log is also the cooldown of the webhook and Telegram
+  if (mail !== 'failed') {
     await env.DB.prepare(
       `INSERT INTO notification_log (id, user_id, monitor_id, type)
        VALUES (?, ?, ?, ?)`,
@@ -125,7 +140,7 @@ export async function sendSlowResponseNotification(
   env: Env,
 ): Promise<void> {
   const monitor = await env.DB.prepare(
-    `SELECT m.name, m.url, m.user_id, u.email,
+    `SELECT m.name, m.url, m.user_id, u.email, u.email_verified, ${ESTABLISHED} AS established,
             ns.email_enabled, ns.cooldown_minutes, ns.webhook_url, ns.webhook_enabled,
             ns.slow_threshold_ms, ns.slow_alert_enabled,
             ns.telegram_enabled, ns.telegram_bot_token, ns.telegram_chat_id
@@ -140,6 +155,8 @@ export async function sendSlowResponseNotification(
       url: string;
       user_id: string;
       email: string;
+      email_verified: number;
+      established: number;
       email_enabled: number | null;
       cooldown_minutes: number | null;
       webhook_url: string | null;
@@ -170,9 +187,10 @@ export async function sendSlowResponseNotification(
   const subject = `[SLOW] ${monitor.name} yavaş yanıt veriyor (${responseTime}ms)`;
   const html = buildSlowResponseEmailHtml(monitor.name, monitor.url, responseTime, monitor.slow_threshold_ms);
 
-  const sent = await sendEmail({ to: monitor.email, subject, html }, '', env);
+  const mail = await sendAlertEmail(monitor, subject, html, env);
 
-  if (sent) {
+  // Logged without a mail too: the log is also the cooldown of the webhook and Telegram
+  if (mail !== 'failed') {
     await env.DB.prepare(
       `INSERT INTO notification_log (id, user_id, monitor_id, type)
        VALUES (?, ?, ?, 'slow')`,

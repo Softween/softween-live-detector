@@ -26,7 +26,7 @@ function sentryOptions(env: Env): CloudflareOptions {
       queues: false,
     },
     ignoreSpans: [
-      // the rate limiter's KV keys hold the visitor's IP address
+      // the KV keys of password reset and email verification hold the token itself
       { attributes: { 'db.system.name': 'cloudflare-kv' } },
       // the addresses we call hold customers' Telegram bot tokens, webhook paths and keys
       { attributes: { 'sentry.op': 'http.client' } },

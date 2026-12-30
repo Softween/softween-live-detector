@@ -22,6 +22,7 @@ export async function runCleanup(env: Env): Promise<void> {
     env.DB.prepare(
       `DELETE FROM trends_cache WHERE fetched_at < datetime('now', '-${TURKEY_DATA_RETENTION_DAYS} days')`,
     ),
+    env.DB.prepare('DELETE FROM rate_limits WHERE expires_at < unixepoch()'),
   ]);
 
   await env.KV.put(cleanupKey, today);

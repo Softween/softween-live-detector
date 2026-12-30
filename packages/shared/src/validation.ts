@@ -1,18 +1,21 @@
 import { z } from 'zod';
 
+// 254 is the longest address mail can carry; without a maximum one request stores megabytes
+const emailSchema = z.string().email('Geçerli bir email adresi girin').max(254, 'Geçerli bir email adresi girin');
+
 export const registerSchema = z.object({
-  email: z.string().email('Geçerli bir email adresi girin').max(255),
+  email: emailSchema,
   password: z.string().min(8, 'Şifre en az 8 karakter olmalı').max(128),
   name: z.string().min(1, 'İsim gerekli').max(100),
 });
 
 export const loginSchema = z.object({
-  email: z.string().email(),
+  email: emailSchema,
   password: z.string().min(1),
 });
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().email('Geçerli bir email adresi girin'),
+  email: emailSchema,
 });
 
 export const resetPasswordSchema = z.object({
@@ -150,7 +153,7 @@ export const createTeamSchema = z.object({
 });
 
 export const inviteTeamMemberSchema = z.object({
-  email: z.string().email('Geçerli bir email adresi girin'),
+  email: emailSchema,
   role: z.enum(['admin', 'viewer']).optional().default('viewer'),
 });
 
@@ -160,7 +163,7 @@ export const incidentUpdateSchema = z.object({
 });
 
 export const subscribeStatusPageSchema = z.object({
-  email: z.string().email('Geçerli bir email adresi girin'),
+  email: emailSchema,
 });
 
 export const verify2FASchema = z.object({

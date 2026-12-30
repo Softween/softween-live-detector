@@ -1,12 +1,17 @@
+import { html } from 'hono/html';
 import { sendViaGmail, isGmailConfigured } from './gmail';
+import { MAIL_LIMITS, mailboxOf, take, type MailKind } from './limits';
+import { captureMessage } from './sentry';
 
 interface SendEmailParams {
+  kind: MailKind;
   to: string;
   subject: string;
   html: string;
 }
 
-interface GmailEnv {
+interface MailEnv {
+  DB: D1Database;
   GMAIL_CLIENT_EMAIL?: string;
   GMAIL_PRIVATE_KEY?: string;
   GMAIL_SENDER_EMAIL?: string;
@@ -27,43 +32,62 @@ function isCircuitOpen(): boolean {
   return true;
 }
 
+/** Takes the day's counters of a mail: the recipient first, so a refused recipient uses nothing of the total. */
+async function takeMail(db: D1Database, kind: MailKind, to: string): Promise<boolean> {
+  const { total, perAddress, perMailbox } = MAIL_LIMITS[kind];
+  if (perAddress && !(await take(db, `mail:${kind}:address:${to.toLowerCase()}`, perAddress)).allowed) return false;
+  if (perMailbox && !(await take(db, `mail:${kind}:mailbox:${mailboxOf(to)}`, perMailbox)).allowed) return false;
+
+  const { allowed, storeFailed } = await take(db, `mail:${kind}:all`, total);
+  // One alert a day: only the first refusal gets this second key
+  if (!allowed && !storeFailed && (await take(db, `mail:${kind}:alerted`, 1)).allowed) {
+    const message = `[alert] Daily mail ceiling full: ${kind}, ${total} a day`;
+    console.error(message);
+    captureMessage(message, 'warning');
+  }
+  return allowed;
+}
+
 /**
- * Send an email via Gmail REST API.
+ * Send an email via Gmail REST API, within the daily ceilings of its kind.
  *
- * @param params  - to, subject, html
+ * @param params  - kind, to, subject, html
  * @param _apiKey - DEPRECATED (kept for backward compat, unused)
- * @param env     - Worker env with GMAIL_CLIENT_EMAIL, GMAIL_PRIVATE_KEY, GMAIL_SENDER_EMAIL
+ * @param env     - Worker env with DB, GMAIL_CLIENT_EMAIL, GMAIL_PRIVATE_KEY, GMAIL_SENDER_EMAIL
+ * @returns 'refused' when a ceiling is full or its counter cannot be read, 'failed' when Gmail did not take the mail
  */
-export async function sendEmail(params: SendEmailParams, _apiKey: string, env?: GmailEnv): Promise<boolean> {
+export async function sendEmail(params: SendEmailParams, _apiKey: string, env?: MailEnv): Promise<'sent' | 'refused' | 'failed'> {
   if (!env || !isGmailConfigured(env)) {
     console.error('Gmail not configured for email sending');
-    return false;
+    return 'failed';
   }
 
   if (isCircuitOpen()) {
     console.error('Gmail circuit breaker open — skipping send');
-    return false;
+    return 'failed';
   }
+
+  if (!(await takeMail(env.DB, params.kind, params.to))) return 'refused';
 
   try {
     await sendViaGmail(env, {
       to: params.to,
-      subject: params.subject,
+      subject: params.subject.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' '),
       html: params.html,
       from: `LiveDetector <${env.GMAIL_SENDER_EMAIL}>`,
     });
     failCount = 0;
-    return true;
+    return 'sent';
   } catch (err) {
     failCount++;
     openedAt = Date.now();
     console.error('Gmail send failed:', err);
-    return false;
+    return 'failed';
   }
 }
 
 export function buildDownEmailHtml(monitorName: string, monitorUrl: string, error: string): string {
-  return `
+  return String(html`
     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
       <h2 style="color: #dc2626;">Site Down Bildirimi</h2>
       <p><strong>${monitorName}</strong> sitesi erişilemez durumda.</p>
@@ -74,11 +98,11 @@ export function buildDownEmailHtml(monitorName: string, monitorUrl: string, erro
       </table>
       <p style="color: #6b7280; font-size: 12px;">LiveDetector</p>
     </div>
-  `;
+  `);
 }
 
 export function buildUpEmailHtml(monitorName: string, monitorUrl: string): string {
-  return `
+  return String(html`
     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
       <h2 style="color: #16a34a;">Site Tekrar Aktif</h2>
       <p><strong>${monitorName}</strong> sitesi tekrar erişilebilir durumda.</p>
@@ -88,11 +112,11 @@ export function buildUpEmailHtml(monitorName: string, monitorUrl: string): strin
       </table>
       <p style="color: #6b7280; font-size: 12px;">LiveDetector</p>
     </div>
-  `;
+  `);
 }
 
 export function buildPasswordResetEmailHtml(resetUrl: string): string {
-  return `
+  return String(html`
     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
       <h2 style="color: #7c3aed;">Şifre Sıfırlama</h2>
       <p>Şifrenizi sıfırlamak için aşağıdaki butona tıklayın. Bu link 1 saat geçerlidir.</p>
@@ -104,11 +128,11 @@ export function buildPasswordResetEmailHtml(resetUrl: string): string {
       <p style="color: #9ca3af; font-size: 12px; margin-top: 24px;">Bu talebi siz yapmadıysanız bu emaili görmezden gelebilirsiniz.</p>
       <p style="color: #6b7280; font-size: 12px;">LiveDetector</p>
     </div>
-  `;
+  `);
 }
 
 export function buildEmailVerificationHtml(verifyUrl: string): string {
-  return `
+  return String(html`
     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
       <h2 style="color: #7c3aed;">Email Doğrulama</h2>
       <p>Hesabınızı doğrulamak için aşağıdaki butona tıklayın.</p>
@@ -119,11 +143,11 @@ export function buildEmailVerificationHtml(verifyUrl: string): string {
       <p style="color: #6b7280; font-size: 12px; word-break: break-all;">${verifyUrl}</p>
       <p style="color: #6b7280; font-size: 12px;">LiveDetector</p>
     </div>
-  `;
+  `);
 }
 
 export function buildSlowResponseEmailHtml(monitorName: string, monitorUrl: string, responseTime: number, threshold: number): string {
-  return `
+  return String(html`
     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
       <h2 style="color: #f59e0b;">Yavaş Yanıt Uyarısı</h2>
       <p><strong>${monitorName}</strong> sitesi normalden yavaş yanıt veriyor.</p>
@@ -135,5 +159,5 @@ export function buildSlowResponseEmailHtml(monitorName: string, monitorUrl: stri
       </table>
       <p style="color: #6b7280; font-size: 12px;">LiveDetector</p>
     </div>
-  `;
+  `);
 }

@@ -1,4 +1,5 @@
 import { hashPassword, verifyPassword } from '../lib/crypto';
+import { ESTABLISHED } from '../lib/limits';
 import type { Env } from '../env';
 
 export async function registerUser(
@@ -118,17 +119,17 @@ export async function resetPasswordWithToken(
 export async function createPasswordResetToken(
   env: Env,
   email: string,
-): Promise<{ token: string; userId: string } | null> {
-  const user = await env.DB.prepare('SELECT id FROM users WHERE email = ?')
+): Promise<{ token: string; userId: string; established: boolean } | null> {
+  const user = await env.DB.prepare(`SELECT u.id, ${ESTABLISHED} AS established FROM users u WHERE u.email = ?`)
     .bind(email)
-    .first<{ id: string }>();
+    .first<{ id: string; established: number }>();
 
   if (!user) return null;
 
   const token = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, '');
   await env.KV.put(`reset:${token}`, user.id, { expirationTtl: 3600 }); // 1 hour
 
-  return { token, userId: user.id };
+  return { token, userId: user.id, established: user.established === 1 };
 }
 
 export async function createEmailVerificationToken(

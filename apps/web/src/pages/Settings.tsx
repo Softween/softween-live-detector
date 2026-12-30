@@ -151,8 +151,8 @@ export default function Settings() {
     try {
       await api.auth.resendVerification();
       toast.success(t('settings.verificationSent'));
-    } catch {
-      toast.error(t('settings.saveError'));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('common.error'));
     } finally {
       setResendLoading(false);
     }

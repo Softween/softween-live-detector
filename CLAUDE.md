@@ -67,7 +67,7 @@ apps/
 │   │                         #   check, group, tag, apikey, team
 │   ├── middleware/            # CORS, auth (JWT), rate-limit
 │   └── lib/                  # Utilities
-├── worker/migrations/        # 6 SQL migration files (apps/worker/migrations/)
+├── worker/migrations/        # 7 SQL migration files (apps/worker/migrations/)
 ├── web/src/
 │   ├── App.tsx               # Router setup (20 lazy-loaded pages)
 │   ├── pages/                # Dashboard, MonitorDetail, AddMonitor, Settings,
@@ -135,6 +135,9 @@ Email (Gmail API), Telegram, Webhooks — with 15-min cooldown, slow response de
 | Data retention (checks) | 30 days |
 | Notification log | 90 days |
 | JWT expiry | 7 days |
+| Mails per UTC day, by kind and recipient | `MAIL_LIMITS` in `apps/worker/src/lib/limits.ts`, 900 in all (Gmail blocks the mailbox, shared with trends.softween.com, at 2,000 in a rolling 24 hours) |
+| Password reset mails per account | 2 an hour |
+| Requests per network on routes that send mail | 5 per 5 min, 20 a day (`mailRouteLimits`) |
 
 ## Gotchas
 

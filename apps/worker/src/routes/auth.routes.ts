@@ -13,7 +13,8 @@ import { pingMonitor } from '../services/ping.service';
 import { signJWT } from '../lib/jwt';
 import { sendEmail, buildPasswordResetEmailHtml, buildEmailVerificationHtml } from '../lib/resend';
 import { authMiddleware, setAuthCookie, clearAuthCookie } from '../middleware/auth';
-import { rateLimiter } from '../middleware/rate-limit';
+import { mailRouteLimits, rateLimiter } from '../middleware/rate-limit';
+import { HOUR_SECONDS, RESETS_PER_HOUR, noMailToday, take } from '../lib/limits';
 import type { Env } from '../env';
 
 type AuthEnv = {
@@ -24,9 +25,10 @@ type AuthEnv = {
 const auth = new Hono<AuthEnv>();
 
 // Rate limit auth endpoints
-auth.use('/register', rateLimiter({ maxRequests: 5, windowSeconds: 300 }));
+auth.use('/register', ...mailRouteLimits);
 auth.use('/login', rateLimiter({ maxRequests: 10, windowSeconds: 300 }));
-auth.use('/forgot-password', rateLimiter({ maxRequests: 5, windowSeconds: 300 }));
+auth.use('/forgot-password', ...mailRouteLimits);
+auth.use('/resend-verification', ...mailRouteLimits);
 auth.use('/reset-password', rateLimiter({ maxRequests: 5, windowSeconds: 300 }));
 
 auth.post('/register', async (c) => {
@@ -50,6 +52,7 @@ auth.post('/register', async (c) => {
           const verifyToken = await createEmailVerificationToken(c.env, user.id);
           const verifyUrl = `${c.env.FRONTEND_URL}/verify-email?token=${verifyToken}`;
           await sendEmail({
+            kind: 'verify',
             to: user.email,
             subject: 'LiveDetector - Email Doğrulama',
             html: buildEmailVerificationHtml(verifyUrl),
@@ -129,19 +132,27 @@ auth.post('/forgot-password', async (c) => {
     return c.json({ error: parsed.error.issues[0].message }, 400);
   }
 
-  // Always return success to prevent email enumeration
-  const result = await createPasswordResetToken(c.env, parsed.data.email);
+  const { email } = parsed.data;
 
-  if (result) {
-    const resetUrl = `${c.env.FRONTEND_URL}/reset-password?token=${result.token}`;
-    c.executionCtx.waitUntil(
-      sendEmail({
-        to: parsed.data.email,
+  // Always return success to prevent email enumeration. The lookup runs behind the answer, so its time tells nothing either
+  c.executionCtx.waitUntil(
+    (async () => {
+      // The address as written, like the lookup: another spelling is another account
+      const { allowed } = await take(c.env.DB, `reset:${email}`, RESETS_PER_HOUR, HOUR_SECONDS);
+      if (!allowed) return;
+
+      const result = await createPasswordResetToken(c.env, email);
+      if (!result) return;
+
+      const resetUrl = `${c.env.FRONTEND_URL}/reset-password?token=${result.token}`;
+      await sendEmail({
+        kind: result.established ? 'reset' : 'reset_new',
+        to: email,
         subject: 'LiveDetector - Şifre Sıfırlama',
         html: buildPasswordResetEmailHtml(resetUrl),
-      }, '', c.env),
-    );
-  }
+      }, '', c.env);
+    })(),
+  );
 
   return c.json({ success: true });
 });
@@ -192,13 +203,13 @@ auth.post('/resend-verification', authMiddleware, async (c) => {
   const verifyToken = await createEmailVerificationToken(c.env, userId);
   const verifyUrl = `${c.env.FRONTEND_URL}/verify-email?token=${verifyToken}`;
 
-  c.executionCtx.waitUntil(
-    sendEmail({
-      to: userEmail,
-      subject: 'LiveDetector - Email Doğrulama',
-      html: buildEmailVerificationHtml(verifyUrl),
-    }, '', c.env),
-  );
+  const mail = await sendEmail({
+    kind: 'verify',
+    to: userEmail,
+    subject: 'LiveDetector - Email Doğrulama',
+    html: buildEmailVerificationHtml(verifyUrl),
+  }, '', c.env);
+  if (mail === 'refused') return noMailToday(c);
 
   return c.json({ success: true });
 });
