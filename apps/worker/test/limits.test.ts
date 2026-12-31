@@ -393,15 +393,13 @@ describe('monitor alerts', () => {
     assert.equal(t.mails.length, 1);
   });
 
-  it('mail the end of an outage only to a person who was told of its start', async () => {
+  it('mail the end of an outage also when the mail about its start did not leave', async () => {
     addMonitor('jane', true);
+    t.breakMail('E_INTERNAL_SERVER_ERROR');
+    await sendStatusNotification('m-jane', 'down', null, t.env);
+    t.breakMail();
     await sendStatusNotification('m-jane', 'up', null, t.env);
-    assert.equal(t.mails.length, 0);
-    assert.equal(t.webhooks.length, 1);
-
-    addMonitor('john', true);
-    for (const type of ['down', 'up'] as const) await sendStatusNotification('m-john', type, null, t.env);
-    assert.deepEqual(t.mails.map((m) => m.subject), ['[DOWN] <b>Shop</b> erişilemez durumda', '[UP] <b>Shop</b> tekrar aktif']);
+    assert.deepEqual(t.mails.map((m) => m.subject), ['[UP] <b>Shop</b> tekrar aktif']);
   });
 });
 
