@@ -15,10 +15,10 @@ interface MailLimit {
 }
 
 /**
- * Mails per UTC day. All kinds leave through one Gmail mailbox, which stops for up to 24 hours at 2,000 mails in a
- * rolling 24 hours. Two of our days can fall into one of those, so twice the sum (900, and the 100 of
- * trends.softween.com on the same mailbox) stays within 2,000. A kind has its own counter: a flood of one never
- * silences another. `_new` counts the accounts that are not ESTABLISHED.
+ * Mails per UTC day. All kinds leave through Cloudflare Email Service, whose 5,000 mails a day belong to the whole
+ * account: glossgo's sign-in codes and getfund's mails need them too. Two of our days can fall into one of those, so
+ * twice the sum (900) stays within 2,000. A kind has its own counter: a flood of one never silences another. `_new`
+ * counts the accounts that are not ESTABLISHED.
  */
 export const MAIL_LIMITS: Record<MailKind, MailLimit> = {
   // 9 accounts exist in all. An alias of somebody must not use up the 3 of the plain address
@@ -114,4 +114,12 @@ export function noMailToday(c: Context) {
     'Bugün daha fazla email gönderemiyoruz. Lütfen yarın tekrar deneyin.',
     'We cannot send more emails today. Please try again tomorrow.',
   );
+}
+
+/** The answer when `sendEmail` failed: a bad address looks the same here as a service that is down. */
+export function mailFailed(c: Context) {
+  return c.json({
+    error: 'Email gönderilemedi. Adresi kontrol edin ya da daha sonra tekrar deneyin.',
+    error_en: 'The email could not be sent. Check the address or try again later.',
+  }, 502);
 }

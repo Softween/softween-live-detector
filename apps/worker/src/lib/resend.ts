@@ -1,5 +1,5 @@
 import { html } from 'hono/html';
-import { sendViaGmail, isGmailConfigured } from './gmail';
+import type { Env } from '../env';
 import { MAIL_LIMITS, mailboxOf, take, type MailKind } from './limits';
 import { captureMessage } from './sentry';
 
@@ -8,28 +8,6 @@ interface SendEmailParams {
   to: string;
   subject: string;
   html: string;
-}
-
-interface MailEnv {
-  DB: D1Database;
-  GMAIL_CLIENT_EMAIL?: string;
-  GMAIL_PRIVATE_KEY?: string;
-  GMAIL_SENDER_EMAIL?: string;
-}
-
-// Circuit breaker (in-memory, resets on worker restart)
-let failCount = 0;
-let openedAt = 0;
-const FAIL_THRESHOLD = 3;
-const COOLDOWN_MS = 60_000;
-
-function isCircuitOpen(): boolean {
-  if (failCount < FAIL_THRESHOLD) return false;
-  if (Date.now() - openedAt >= COOLDOWN_MS) {
-    failCount = 0; // half-open: try again
-    return false;
-  }
-  return true;
 }
 
 /** Takes the day's counters of a mail: the recipient first, so a refused recipient uses nothing of the total. */
@@ -49,39 +27,35 @@ async function takeMail(db: D1Database, kind: MailKind, to: string): Promise<boo
 }
 
 /**
- * Send an email via Gmail REST API, within the daily ceilings of its kind.
+ * Send an email through Cloudflare Email Service, within the daily ceilings of its kind.
  *
  * @param params  - kind, to, subject, html
  * @param _apiKey - DEPRECATED (kept for backward compat, unused)
- * @param env     - Worker env with DB, GMAIL_CLIENT_EMAIL, GMAIL_PRIVATE_KEY, GMAIL_SENDER_EMAIL
- * @returns 'refused' when a ceiling is full or its counter cannot be read, 'failed' when Gmail did not take the mail
+ * @param env     - Worker env with DB, EMAIL, MAIL_FROM
+ * @returns 'refused' when a ceiling is full or its counter cannot be read, 'failed' when the service did not take the mail
  */
-export async function sendEmail(params: SendEmailParams, _apiKey: string, env?: MailEnv): Promise<'sent' | 'refused' | 'failed'> {
-  if (!env || !isGmailConfigured(env)) {
-    console.error('Gmail not configured for email sending');
-    return 'failed';
-  }
-
-  if (isCircuitOpen()) {
-    console.error('Gmail circuit breaker open — skipping send');
-    return 'failed';
-  }
-
+export async function sendEmail(
+  params: SendEmailParams,
+  _apiKey: string,
+  env: Pick<Env, 'DB' | 'EMAIL' | 'MAIL_FROM'>,
+): Promise<'sent' | 'refused' | 'failed'> {
   if (!(await takeMail(env.DB, params.kind, params.to))) return 'refused';
 
   try {
-    await sendViaGmail(env, {
+    await env.EMAIL.send({
       to: params.to,
+      from: env.MAIL_FROM,
       subject: params.subject.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' '),
       html: params.html,
-      from: `LiveDetector <${env.GMAIL_SENDER_EMAIL}>`,
     });
-    failCount = 0;
     return 'sent';
   } catch (err) {
-    failCount++;
-    openedAt = Date.now();
-    console.error('Gmail send failed:', err);
+    // The code only: the text of the error can hold the address
+    const { code, name } = err as Error & { code?: string };
+    const message = `[alert] Mail not sent: ${params.kind}, ${code ?? name}`;
+    console.error(message);
+    // One alert a day for each kind and code
+    if ((await take(env.DB, `mail:${params.kind}:failed:${code ?? name}`, 1)).allowed) captureMessage(message, 'error');
     return 'failed';
   }
 }

@@ -22,16 +22,21 @@
   "ai": {
     "binding": "AI"
   },
+  // Cloudflare Email Service. The sender's domain must be onboarded there, a deploy does not check it
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "allowed_sender_addresses": ["livedetector@gtm.softween.com"]
+    }
+  ],
   // Secrets (set via `wrangler secret put`):
   //   JWT_SECRET          - HMAC secret for auth tokens
-  //   GMAIL_CLIENT_EMAIL  - Google service account email
-  //   GMAIL_PRIVATE_KEY   - RSA private key (PEM, with \n escaped)
-  //   GMAIL_SENDER_EMAIL  - delegated sender address
   //   SENTRY_DSN          - optional, leave unset to disable error reporting
   //   SRE_PROBE_HEADER_SECRET - optional, X-SRE-Probe value for checks on partner/admin.glossgo.com
   "vars": {
     "ENVIRONMENT": "production",
     "FRONTEND_URL": "https://livedetector.softween.com",
+    "MAIL_FROM": "LiveDetector <livedetector@gtm.softween.com>",
     "SENTRY_RELEASE": "softween-live-detector@0.0.1"
   },
   "triggers": {

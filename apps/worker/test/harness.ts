@@ -1,5 +1,4 @@
-// The real routes on an in-memory D1 with the real migrations; Gmail is a fetch stub that records each mail.
-import { generateKeyPairSync } from 'node:crypto';
+// The real routes on an in-memory D1 with the real migrations; the mail binding is a stub that records each mail.
 import { readFileSync, readdirSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
@@ -25,11 +24,10 @@ export const { sendStatusNotification } = await import('../src/services/notifica
 export const { runCleanup } = await import('../src/services/cleanup.service.ts');
 
 const MIGRATIONS = new URL('../migrations/', import.meta.url);
-const GMAIL_PRIVATE_KEY = generateKeyPairSync('rsa', { modulusLength: 3072 })
-  .privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
 
 export interface Mail {
   to: string;
+  from: string;
   subject: string;
   html: string;
 }
@@ -49,6 +47,9 @@ export function setup() {
     };
   };
 
+  const mails: Mail[] = [];
+  let mailError: Error | null = null;
+
   const kv = new Map<string, string>();
   const env = {
     DB: { prepare, batch: (all: { run: () => Promise<unknown> }[]) => Promise.all(all.map((statement) => statement.run())) },
@@ -60,9 +61,13 @@ export function setup() {
     JWT_SECRET: 'test-secret',
     ENVIRONMENT: 'production',
     FRONTEND_URL: 'https://livedetector.test',
-    GMAIL_CLIENT_EMAIL: 'service@test',
-    GMAIL_PRIVATE_KEY,
-    GMAIL_SENDER_EMAIL: 'sender@test',
+    MAIL_FROM: 'LiveDetector <sender@test>',
+    EMAIL: {
+      send: async (mail: Mail) => {
+        if (mailError) throw mailError;
+        mails.push(mail);
+      },
+    },
   } as unknown as Env;
 
   const sentry: string[] = [];
@@ -71,22 +76,10 @@ export function setup() {
     captureMessage: (message: string) => void sentry.push(message),
   } as unknown as Parameters<ReturnType<typeof getCurrentScope>['setClient']>[0]);
 
-  const mails: Mail[] = [];
   const webhooks: string[] = [];
   globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input);
-    if (url.startsWith('https://gmail.googleapis.com/')) {
-      const raw = Buffer.from(JSON.parse(String(init?.body)).raw, 'base64url').toString();
-      const decode = (pattern: RegExp) => Buffer.from(pattern.exec(raw)![1], 'base64').toString();
-      mails.push({
-        to: /^To: (.*)$/m.exec(raw)![1].trim(),
-        subject: decode(/^Subject: =\?UTF-8\?B\?(.*)\?=/m),
-        html: decode(/base64\r\n\r\n([^\r]+)/),
-      });
-    } else if (url === 'https://hook.test/') {
-      webhooks.push(String(init?.body));
-    }
-    return Response.json({ access_token: 'token', id: 'mail' });
+    if (String(input) === 'https://hook.test/') webhooks.push(String(init?.body));
+    return Response.json({});
   };
 
   const app = new Hono<{ Bindings: Env }>()
@@ -131,6 +124,10 @@ export function setup() {
     },
     breakCounters() {
       countersDown = true;
+    },
+    /** From now on the mail service throws this code, or takes mails again without one. */
+    breakMail(code?: string) {
+      mailError = code ? Object.assign(new Error('not sent to somebody@site.test'), { code }) : null;
     },
   };
 }

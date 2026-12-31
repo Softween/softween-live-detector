@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import type { MailKind } from '../src/lib/limits.ts';
 import { limits, runCleanup, sendEmail, sendStatusNotification, setup } from './harness.ts';
@@ -80,10 +81,9 @@ describe('sendEmail ceilings', () => {
     assert.equal(await mail('verify', 'x@site.test'), 'refused');
   });
 
-  it('stays within the mailbox even when two of our days fall into one of its rolling 24 hours', () => {
+  it('leaves most of the 5,000 mails a day of the Cloudflare account, even when two of our days fall into one', () => {
     const ours = Object.values(MAIL_LIMITS).reduce((sum, { total }) => sum + total, 0);
-    const trends = 100; // trends.softween.com sends from the same mailbox
-    assert.ok(2 * (ours + trends) <= 2000);
+    assert.ok(2 * ours <= 2000);
   });
 
   it('writes nothing for a refused mail once the alert is out', async () => {
@@ -112,6 +112,25 @@ describe('sendEmail ceilings', () => {
   it('takes line breaks and control characters out of the subject', async () => {
     await sendEmail({ kind: 'alert', to: 'a@site.test', subject: 'One\r\nBcc: x\u0000\u2028two', html: 'h' }, '', t.env);
     assert.equal(t.mails[0].subject, 'One Bcc: x two');
+  });
+});
+
+describe('a mail the service does not take', () => {
+  it('reaches Sentry once a day for each kind and reason, without the address', async () => {
+    t.breakMail('E_SENDER_DOMAIN_NOT_AVAILABLE');
+    for (const to of ['a@site.test', 'b@site.test']) assert.equal(await mail('reset', to), 'failed');
+    assert.equal(await mail('alert', 'a@site.test'), 'failed');
+    t.breakMail('E_RECIPIENT_SUPPRESSED');
+    assert.equal(await mail('reset', 'c@site.test'), 'failed');
+    assert.deepEqual(t.sentry, [
+      '[alert] Mail not sent: reset, E_SENDER_DOMAIN_NOT_AVAILABLE',
+      '[alert] Mail not sent: alert, E_SENDER_DOMAIN_NOT_AVAILABLE',
+      '[alert] Mail not sent: reset, E_RECIPIENT_SUPPRESSED',
+    ]);
+    assert.doesNotMatch(errors.join(), /@/);
+    tomorrow();
+    await mail('reset', 'a@site.test');
+    assert.equal(t.sentry.length, 4);
   });
 });
 
@@ -171,6 +190,19 @@ describe('registration and verification', () => {
     assert.equal(t.mails.length, 1);
     assert.match(t.mails[0].html, /href="https:\/\/livedetector\.test\/verify-email\?token=[\w-]+"/);
   });
+
+  it('keeps the account when the mail does not leave, and says so to the person who asks for it again', async () => {
+    t.breakMail('E_INTERNAL_SERVER_ERROR');
+    const created = await t.post('/api/auth/register', { email: 'new@site.test', password: 'password1', name: 'New' });
+    assert.equal(created.status, 201);
+    const { id } = (await created.json()) as { id: string };
+    const failed = await t.post('/api/auth/resend-verification', {}, { userId: id });
+    assert.equal(failed.status, 502);
+    assert.deepEqual(Object.keys((await failed.json()) as object), ['error', 'error_en']);
+    t.breakMail();
+    assert.equal((await t.post('/api/auth/resend-verification', {}, { userId: id })).status, 200);
+    assert.equal(t.mails.length, 1);
+  });
 });
 
 describe('forgot-password', () => {
@@ -185,6 +217,16 @@ describe('forgot-password', () => {
       assert.deepEqual([answer.status, await answer.json()], [200, { success: true }], email);
     }
     assert.deepEqual(t.mails.map((m) => m.to), ['jane@site.test']);
+  });
+
+  it('answers the same for a known and an unknown address when the mail does not leave', async () => {
+    t.addUser('jane', true);
+    t.breakMail('E_INTERNAL_SERVER_ERROR');
+    for (const name of ['jane', 'nobody']) {
+      const answer = await forgot(`${name}@site.test`, '203.0.113.1');
+      assert.deepEqual([answer.status, await answer.json()], [200, { success: true }], name);
+    }
+    assert.deepEqual(t.sentry, ['[alert] Mail not sent: reset, E_INTERNAL_SERVER_ERROR']);
   });
 
   it('keeps a share for accounts that are verified and a week old', async () => {
@@ -289,6 +331,12 @@ describe('team invites', () => {
     assert.equal((await invite('jane', 'x@site.test', '203.0.113.1')).status, 429);
     assert.equal(t.mails.length, 0);
   });
+
+  it('says so when the mail does not leave', async () => {
+    addTeam('Acme', 'jane');
+    t.breakMail('E_RECIPIENT_SUPPRESSED');
+    assert.equal((await invite('jane', 'x@site.test', '203.0.113.1')).status, 502);
+  });
 });
 
 describe('monitor alerts', () => {
@@ -334,6 +382,35 @@ describe('monitor alerts', () => {
     assert.equal(t.mails.length, 0);
     assert.equal(t.webhooks.length, 1);
   });
+
+  it('keep the webhook when the mail does not leave, and mail the next outage', async () => {
+    addMonitor('jane', true);
+    t.breakMail('E_INTERNAL_SERVER_ERROR');
+    await sendStatusNotification('m-jane', 'down', null, t.env);
+    assert.equal(t.webhooks.length, 1);
+    t.breakMail();
+    await sendStatusNotification('m-jane', 'down', null, t.env);
+    assert.equal(t.mails.length, 1);
+  });
+
+  it('mail the end of an outage only to a person who was told of its start', async () => {
+    addMonitor('jane', true);
+    await sendStatusNotification('m-jane', 'up', null, t.env);
+    assert.equal(t.mails.length, 0);
+    assert.equal(t.webhooks.length, 1);
+
+    addMonitor('john', true);
+    for (const type of ['down', 'up'] as const) await sendStatusNotification('m-john', type, null, t.env);
+    assert.deepEqual(t.mails.map((m) => m.subject), ['[DOWN] <b>Shop</b> erişilemez durumda', '[UP] <b>Shop</b> tekrar aktif']);
+  });
+});
+
+it('every mail comes from MAIL_FROM, the one address the binding allows', async () => {
+  const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  const sender = /"MAIL_FROM": "LiveDetector <(.+)>"/.exec(config)?.[1];
+  assert.ok(sender && config.includes(`"allowed_sender_addresses": ["${sender}"]`), sender);
+  await mail('alert', 'a@site.test');
+  assert.equal(t.mails[0].from, t.env.MAIL_FROM);
 });
 
 it('the daily cleanup drops ended windows and keeps running ones', async () => {

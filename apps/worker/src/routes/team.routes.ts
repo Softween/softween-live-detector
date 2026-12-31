@@ -5,7 +5,7 @@ import { getTeam, createTeam, getTeamMembers, createInvite, acceptInvite, remove
 import { getUserById } from '../services/auth.service';
 import { authMiddleware } from '../middleware/auth';
 import { mailRouteLimits } from '../middleware/rate-limit';
-import { INVITES_PER_TEAM, noMailToday, take, tooMany } from '../lib/limits';
+import { INVITES_PER_TEAM, mailFailed, noMailToday, take, tooMany } from '../lib/limits';
 import { sendEmail } from '../lib/resend';
 import type { Env } from '../env';
 
@@ -97,6 +97,7 @@ teams.post('/invite', authMiddleware, async (c) => {
     </div>`),
   }, '', c.env);
   if (mail === 'refused') return noMailToday(c);
+  if (mail === 'failed') return mailFailed(c);
 
   return c.json({ success: true });
 });

@@ -34,7 +34,7 @@ Three scripts in the root `package.json` do not work: `build:shared` (`shared` i
 - **Database**: D1 (SQLite) — `live-checker-db`
 - **KV**: Round-robin offsets, cache
 - **AI**: Cloudflare Workers AI (blog generation)
-- **Email**: Gmail REST API (service account with domain-wide delegation)
+- **Email**: Cloudflare Email Service (binding `EMAIL`, sender `MAIL_FROM`). A mail it does not take raises the Sentry alert `[alert] Mail not sent`
 - **Notifications**: Email + Telegram + Webhooks
 
 ### Web (`apps/web`)
@@ -106,7 +106,7 @@ HTTP (all methods), TCP, DNS, PING — with custom headers, keyword validation, 
 
 ### Notification Channels
 
-Email (Gmail API), Telegram, Webhooks — with 15-min cooldown, slow response detection, weekly reports.
+Email (Cloudflare Email Service), Telegram, Webhooks — with 15-min cooldown, slow response detection, weekly reports.
 
 ## Cloudflare Bindings
 
@@ -115,6 +115,7 @@ Email (Gmail API), Telegram, Webhooks — with 15-min cooldown, slow response de
 | `DB` | D1 | live-checker-db |
 | `KV` | KV | Round-robin offsets, cache |
 | `AI` | AI | Blog generation (Cloudflare Workers AI) |
+| `EMAIL` | Email Service | Every mail, only from `livedetector@gtm.softween.com` |
 
 ## CI/CD
 
@@ -135,7 +136,7 @@ Email (Gmail API), Telegram, Webhooks — with 15-min cooldown, slow response de
 | Data retention (checks) | 30 days |
 | Notification log | 90 days |
 | JWT expiry | 7 days |
-| Mails per UTC day, by kind and recipient | `MAIL_LIMITS` in `apps/worker/src/lib/limits.ts`, 900 in all (Gmail blocks the mailbox, shared with trends.softween.com, at 2,000 in a rolling 24 hours) |
+| Mails per UTC day, by kind and recipient | `MAIL_LIMITS` in `apps/worker/src/lib/limits.ts`, 900 in all (the 5,000 a day of Cloudflare Email Service are shared with glossgo and getfund) |
 | Password reset mails per account | 2 an hour |
 | Requests per network on routes that send mail | 5 per 5 min, 20 a day (`mailRouteLimits`) |
 

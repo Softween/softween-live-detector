@@ -85,7 +85,13 @@ export async function sendStatusNotification(
       ? buildDownEmailHtml(monitor.name, monitor.url, errorMessage || 'Bilinmeyen hata')
       : buildUpEmailHtml(monitor.name, monitor.url);
 
-  const mail = await sendAlertEmail(monitor, subject, html, env);
+  // An outage nobody was told about, such as one from weeks without mail, ends without a mail
+  const announced = type === 'down' || (await env.DB.prepare(
+    "SELECT id FROM notification_log WHERE monitor_id = ? AND type = 'down' LIMIT 1",
+  )
+    .bind(monitorId)
+    .first());
+  const mail = announced ? await sendAlertEmail(monitor, subject, html, env) : 'refused';
 
   // Logged without a mail too: the log is also the cooldown of the webhook and Telegram
   if (mail !== 'failed') {

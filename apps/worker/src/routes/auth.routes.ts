@@ -14,7 +14,7 @@ import { signJWT } from '../lib/jwt';
 import { sendEmail, buildPasswordResetEmailHtml, buildEmailVerificationHtml } from '../lib/resend';
 import { authMiddleware, setAuthCookie, clearAuthCookie } from '../middleware/auth';
 import { mailRouteLimits, rateLimiter } from '../middleware/rate-limit';
-import { HOUR_SECONDS, RESETS_PER_HOUR, noMailToday, take } from '../lib/limits';
+import { HOUR_SECONDS, RESETS_PER_HOUR, mailFailed, noMailToday, take } from '../lib/limits';
 import type { Env } from '../env';
 
 type AuthEnv = {
@@ -210,6 +210,7 @@ auth.post('/resend-verification', authMiddleware, async (c) => {
     html: buildEmailVerificationHtml(verifyUrl),
   }, '', c.env);
   if (mail === 'refused') return noMailToday(c);
+  if (mail === 'failed') return mailFailed(c);
 
   return c.json({ success: true });
 });
