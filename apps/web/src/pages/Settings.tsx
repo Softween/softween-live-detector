@@ -99,8 +99,9 @@ export default function Settings() {
   async function handleWebhookTest() {
     setWebhookTesting(true);
     try {
-      await (api as any).webhooks.test();
-      toast.success(t('settings.webhookTestSuccess'));
+      const { success } = await api.webhooks.test(webhookUrl);
+      if (success) toast.success(t('settings.webhookTestSuccess'));
+      else toast.error(t('settings.webhookTestFailed'));
     } catch {
       toast.error(t('settings.webhookTestFailed'));
     } finally {

@@ -22,6 +22,7 @@ webhooks.post('/test', authMiddleware, async (c) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        text: '🧪 LiveDetector Test Webhook',
         content: '🧪 LiveDetector Test Webhook',
         embeds: [{
           title: '🧪 Test Mesajı',

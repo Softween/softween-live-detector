@@ -160,7 +160,8 @@ export const api = {
     },
   },
   webhooks: {
-    test: () => request<{ success: boolean; status_code?: number; error?: string }>('/api/webhooks/test', { method: 'POST' }),
+    test: (url: string) =>
+      request<{ success: boolean }>('/api/webhooks/test', { method: 'POST', body: JSON.stringify({ url }) }),
     logs: () => request<WebhookLog[]>('/api/webhooks/logs'),
   },
   turkey: {

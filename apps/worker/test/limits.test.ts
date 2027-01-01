@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import type { MailKind } from '../src/lib/limits.ts';
-import { limits, runCleanup, sendEmail, sendStatusNotification, setup } from './harness.ts';
+import { limits, runCleanup, sendEmail, sendSlowResponseNotification, sendStatusNotification, setup } from './harness.ts';
 
 const { INVITES_PER_TEAM, MAIL_LIMITS, RESETS_PER_HOUR, mailboxOf, networkOf } = limits;
 const KINDS = Object.keys(MAIL_LIMITS) as MailKind[];
@@ -398,6 +398,27 @@ describe('monitor alerts', () => {
     t.breakMail();
     await sendStatusNotification('m-jane', 'up', null, t.env);
     assert.deepEqual(t.mails.map((m) => m.subject), ['[UP] <b>Shop</b> tekrar aktif']);
+  });
+
+  it('reach a webhook with the text that Slack asks for, also when the mail is switched off', async () => {
+    addMonitor('jane', true);
+    t.sqlite.exec('UPDATE notification_settings SET email_enabled = 0, slow_alert_enabled = 1, slow_threshold_ms = 500');
+    await sendStatusNotification('m-jane', 'down', 'HTTP 500', t.env);
+    await sendSlowResponseNotification('m-jane', 900, t.env);
+    assert.equal(t.mails.length, 0);
+    assert.deepEqual(t.webhooks.map((body) => JSON.parse(body).text), [
+      '🔴 <b>Shop</b> is DOWN\nhttps://shop.test\nHTTP 500',
+      '🟡 <b>Shop</b> is SLOW (900ms)\nhttps://shop.test\nResponse time: 900ms (threshold: 500ms)',
+    ]);
+  });
+
+  it('can be tried out, and a channel that refuses the message is told', async () => {
+    t.addUser('jane', true);
+    const tryOut = async () => (await t.post('/api/webhooks/test', { url: 'https://hook.test/' }, { userId: 'jane' })).json();
+    assert.deepEqual(await tryOut(), { success: true, status: 200 });
+    assert.match(JSON.parse(t.webhooks[0]).text, /LiveDetector/);
+    t.sites(() => new Response('no_service', { status: 404 }));
+    assert.deepEqual(await tryOut(), { success: false, status: 404 });
   });
 });
 

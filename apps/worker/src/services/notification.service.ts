@@ -20,12 +20,12 @@ async function sendTelegramMessage(botToken: string, chatId: string, text: strin
 
 // An address nobody verified may be a stranger's
 async function sendAlertEmail(
-  user: { email: string; email_verified: number; established: number },
+  user: { email: string; email_verified: number; established: number; email_enabled: number | null },
   subject: string,
   html: string,
   env: Env,
 ) {
-  if (user.email_verified !== 1) return 'refused';
+  if (user.email_verified !== 1 || user.email_enabled === 0) return 'refused';
   return sendEmail({ kind: user.established === 1 ? 'alert' : 'alert_new', to: user.email, subject, html }, '', env);
 }
 
@@ -62,8 +62,6 @@ export async function sendStatusNotification(
 
   if (!monitor) return;
 
-  if (monitor.email_enabled === 0) return;
-
   const cooldownMinutes = monitor.cooldown_minutes || 15;
   const recentNotification = await env.DB.prepare(
     `SELECT id FROM notification_log
@@ -97,7 +95,7 @@ export async function sendStatusNotification(
       .run();
   }
 
-  // Webhook notification (Discord/Slack compatible)
+  // Webhook notification: Slack reads `text` and refuses a message without it, Discord reads the rest
   if (monitor.webhook_enabled === 1 && monitor.webhook_url) {
     try {
       const color = type === 'down' ? 0xef4444 : 0x22c55e;
@@ -112,6 +110,7 @@ export async function sendStatusNotification(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          text: `${title}\n${desc}`,
           content: title,
           embeds: [{
             title,
@@ -171,7 +170,6 @@ export async function sendSlowResponseNotification(
   if (!monitor) return;
   if (monitor.slow_alert_enabled !== 1 || !monitor.slow_threshold_ms) return;
   if (responseTime <= monitor.slow_threshold_ms) return;
-  if (monitor.email_enabled === 0) return;
 
   const cooldownMinutes = monitor.cooldown_minutes || 15;
   const recentNotification = await env.DB.prepare(
@@ -202,14 +200,16 @@ export async function sendSlowResponseNotification(
   if (monitor.webhook_enabled === 1 && monitor.webhook_url) {
     try {
       const title = `🟡 ${monitor.name} is SLOW (${responseTime}ms)`;
+      const desc = `${monitor.url}\nResponse time: ${responseTime}ms (threshold: ${monitor.slow_threshold_ms}ms)`;
       await fetch(monitor.webhook_url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          text: `${title}\n${desc}`,
           content: title,
           embeds: [{
             title,
-            description: `${monitor.url}\nResponse time: ${responseTime}ms (threshold: ${monitor.slow_threshold_ms}ms)`,
+            description: desc,
             color: 0xf59e0b,
             timestamp: new Date().toISOString(),
             footer: { text: 'LiveDetector' },
