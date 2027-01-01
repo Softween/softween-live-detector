@@ -103,8 +103,8 @@ async function handleTurkeyChecks(env: Env): Promise<void> {
   await seedTurkeySites(env);
 
   const sites = await env.DB.prepare(
-    'SELECT id, name, url, current_status FROM turkey_sites WHERE is_active = 1',
-  ).all<{ id: string; name: string; url: string; current_status: string }>();
+    'SELECT id, name, url FROM turkey_sites WHERE is_active = 1',
+  ).all<{ id: string; name: string; url: string }>();
 
   if (!sites.results.length) return;
 
@@ -118,7 +118,7 @@ async function handleTurkeyChecks(env: Env): Promise<void> {
   await env.KV.put('cron:turkey_offset', String(nextOffset));
 
   // Ping all sites in batch
-  const results = await Promise.all(batch.map((site) => pingTurkeySite(site)));
+  const results = await sixAtATime(batch, (site) => pingTurkeySite(site, env));
 
   // Batch insert checks
   if (results.length > 0) {
@@ -140,42 +140,15 @@ async function handleTurkeyChecks(env: Env): Promise<void> {
   );
   await env.DB.batch(updateBatch);
 
-  // Handle status changes - create/resolve incidents (batched)
-  const incidentInserts = results
-    .filter((r) => r.previousStatus === 'up' && r.status === 'down')
+  // An outage opens once and ends when the site answers again; a check that could not measure changes nothing
+  const incidents = results
+    .filter((r) => r.status !== 'unknown')
     .map((r) =>
-      env.DB.prepare('INSERT INTO turkey_incidents (id, site_id, cause) VALUES (?, ?, ?)')
-        .bind(crypto.randomUUID(), r.siteId, r.error),
-    );
-  const incidentResolves = results
-    .filter((r) => r.previousStatus === 'down' && r.status === 'up')
-    .map((r) =>
-      env.DB.prepare("UPDATE turkey_incidents SET resolved_at = datetime('now') WHERE site_id = ? AND resolved_at IS NULL")
-        .bind(r.siteId),
-    );
-  if (incidentInserts.length > 0 || incidentResolves.length > 0) {
-    await env.DB.batch([...incidentInserts, ...incidentResolves]);
-  }
-}
-
-async function handleStatusChange(change: PingResult, env: Env): Promise<void> {
-  if (change.status === 'down' && change.previousStatus === 'up') {
-    // Site went down - create incident
-    await env.DB.prepare(
-      'INSERT INTO incidents (id, monitor_id, cause) VALUES (?, ?, ?)',
-    )
-      .bind(crypto.randomUUID(), change.monitorId, change.error)
-      .run();
-
-    await sendStatusNotification(change.monitorId, 'down', change.error, env);
-  } else if (change.status === 'up' && change.previousStatus === 'down') {
-    // Site recovered - resolve incident
-    await env.DB.prepare(
-      "UPDATE incidents SET resolved_at = datetime('now') WHERE monitor_id = ? AND resolved_at IS NULL",
-    )
-      .bind(change.monitorId)
-      .run();
-
-    await sendStatusNotification(change.monitorId, 'up', null, env);
-  }
+      r.status === 'up'
+        ? env.DB.prepare("UPDATE turkey_incidents SET resolved_at = datetime('now') WHERE site_id = ? AND resolved_at IS NULL").bind(r.siteId)
+        : env.DB.prepare(
+          `INSERT INTO turkey_incidents (id, site_id, cause)
+           SELECT ?1, ?2, ?3 WHERE NOT EXISTS (SELECT 1 FROM turkey_incidents WHERE site_id = ?2 AND resolved_at IS NULL)`,
+        ).bind(crypto.randomUUID(), r.siteId, r.error));
+  if (incidents.length > 0) await env.DB.batch(incidents);
 }

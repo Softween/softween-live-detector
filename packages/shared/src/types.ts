@@ -273,7 +273,8 @@ export interface TurkeySitePublic {
   category: string;
   current_status: 'up' | 'down' | 'unknown';
   response_time_ms: number | null;
-  uptime_percentage: number;
+  /** null: it never answered us in the period. */
+  uptime_percentage: number | null;
   daily_uptime: DailyUptime[];
 }
 
@@ -290,6 +291,8 @@ export interface TurkeyDashboard {
   total_sites: number;
   sites_up: number;
   sites_down: number;
+  /** They refuse our requests or do not answer them: neither up nor down. */
+  sites_unmeasured: number;
   avg_response_time_ms: number;
   last_updated: string;
   categories: {

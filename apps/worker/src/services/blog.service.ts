@@ -1,6 +1,6 @@
 import type { Env } from '../env';
 import { BLOG_POSTS_PER_PAGE } from 'shared';
-import { fetchTurkeyTrends, getWeeklyOutageData, getPerformanceRankings, cacheTrends } from './trends.service';
+import { fetchTurkeyTrends, getPerformanceRankings, cacheTrends } from './trends.service';
 import { slugify } from '../lib/slugify';
 
 function formatDate(d: Date): string {
@@ -67,53 +67,6 @@ export async function getRecentPosts(env: Env, limit: number = 5): Promise<any[]
 }
 
 // ===== TEMPLATE-BASED CONTENT GENERATION =====
-
-function generateWeeklyOutagePost(
-  outageData: { totalIncidents: number; sites: { name: string; url: string; incidents: number; totalDowntimeMin: number }[] },
-  weekDate: string,
-): { slug: string; title: string; excerpt: string; content: string; tags: string[] } {
-  const hasOutages = outageData.totalIncidents > 0;
-
-  const title = hasOutages
-    ? `Haftalık Kesinti Raporu: ${weekDate} - ${outageData.totalIncidents} Kesinti Tespit Edildi`
-    : `Haftalık Kesinti Raporu: ${weekDate} - Tüm Siteler Stabil`;
-
-  const excerpt = hasOutages
-    ? `Bu hafta Türkiye'nin en popüler sitelerinde toplam ${outageData.totalIncidents} kesinti tespit edildi. İşte detaylar...`
-    : `Bu hafta Türkiye'nin en popüler sitelerinde kayda değer bir kesinti yaşanmadı. Tüm siteler stabil çalıştı.`;
-
-  let content = `<h2>Haftalık Türkiye İnternet Sağlığı Raporu</h2>\n`;
-  content += `<p><strong>Rapor Dönemi:</strong> ${weekDate}</p>\n`;
-  content += `<p>LiveDetector olarak Türkiye'nin en çok ziyaret edilen 30+ sitesini 7/24 izliyoruz. İşte bu haftanın özeti:</p>\n\n`;
-
-  if (hasOutages) {
-    content += `<h3>Kesinti Yaşayan Siteler</h3>\n`;
-    content += `<table><thead><tr><th>Site</th><th>Kesinti Sayısı</th><th>Toplam Süre</th></tr></thead><tbody>\n`;
-    for (const site of outageData.sites) {
-      content += `<tr><td><a href="${site.url}">${site.name}</a></td><td>${site.incidents}</td><td>${site.totalDowntimeMin} dk</td></tr>\n`;
-    }
-    content += `</tbody></table>\n\n`;
-    content += `<h3>Analiz</h3>\n`;
-    content += `<p>Bu hafta en çok kesinti yaşayan site <strong>${outageData.sites[0]?.name || '-'}</strong> oldu. `;
-    content += `Toplam ${outageData.totalIncidents} kesinti tespit edildi.</p>\n`;
-  } else {
-    content += `<h3>Sonuç</h3>\n`;
-    content += `<p>Bu hafta izlediğimiz tüm siteler kesintisiz çalıştı. Harika bir hafta!</p>\n`;
-  }
-
-  content += `\n<hr>\n<p><em>Bu rapor <a href="https://livedetector.softween.com/turkiye">LiveDetector Türkiye Paneli</a> tarafından otomatik olarak oluşturulmuştur.</em></p>`;
-
-  const tags = ['haftalık-rapor', 'kesinti', 'türkiye'];
-  if (outageData.sites.length > 0) {
-    tags.push(...outageData.sites.slice(0, 3).map(s => slugify(s.name)));
-  }
-
-  return {
-    slug: `haftalik-kesinti-raporu-${slugify(weekDate)}`,
-    title, excerpt, content,
-    tags,
-  };
-}
 
 function generatePerformancePost(
   perf: { fastest: { name: string; avg_ms: number }[]; slowest: { name: string; avg_ms: number }[] },
@@ -186,24 +139,19 @@ export async function generateWeeklyBlogContent(env: Env): Promise<number> {
   // Check if we already generated this week
   const existing = await env.DB.prepare(
     "SELECT id FROM blog_posts WHERE slug LIKE ? AND created_at >= datetime('now', '-6 days')",
-  ).bind(`haftalik-kesinti-raporu-%`).first();
+  ).bind('performans-siralamasi-%').first();
   if (existing) return 0;
 
   const posts: { slug: string; title: string; excerpt: string; content: string; tags: string[]; category: string }[] = [];
 
-  // 1. Weekly outage report
-  const outageData = await getWeeklyOutageData(env);
-  const outagePost = generateWeeklyOutagePost(outageData, weekDate);
-  posts.push({ ...outagePost, category: 'kesinti' });
-
-  // 2. Performance rankings
+  // 1. Performance rankings
   const perfData = await getPerformanceRankings(env);
   if (perfData.fastest.length > 0) {
     const perfPost = generatePerformancePost(perfData, weekDate);
     posts.push({ ...perfPost, category: 'analiz' });
   }
 
-  // 3. Trend post from Google Trends
+  // 2. Trend post from Google Trends
   const trends = await fetchTurkeyTrends(env);
   if (trends.length > 0) {
     await cacheTrends(env, trends);

@@ -71,7 +71,7 @@ export default function TurkeyDashboard() {
           bgClass: 'border-emerald-500/20 bg-emerald-500/[0.06]',
           dotClass: 'bg-emerald-400',
           dotSolidClass: 'bg-emerald-500',
-          label: t('turkey.allUp'),
+          label: data?.sites_unmeasured ? t('turkey.allMeasuredUp') : t('turkey.allUp'),
         };
       case 'some_down':
         return {
@@ -94,7 +94,7 @@ export default function TurkeyDashboard() {
 
   function formatDuration(minutes: number | null): string {
     if (minutes === null) return t('turkey.ongoing');
-    if (minutes < 60) return `${minutes} dk`;
+    if (minutes < 60) return `${minutes} ${t('detail.slaMinutes')}`;
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;
     return m > 0 ? `${h}h ${m}m` : `${h}h`;
@@ -202,6 +202,9 @@ export default function TurkeyDashboard() {
               {t('turkey.lastUpdated')}: {secondsAgo}s
             </span>
           </div>
+          {data.sites_unmeasured > 0 && (
+            <p className="text-xs text-zinc-400 mt-3">{t('turkey.unmeasuredNote', { count: data.sites_unmeasured })}</p>
+          )}
         </div>
 
         {/* Stats bar */}
@@ -269,7 +272,7 @@ export default function TurkeyDashboard() {
                         </div>
                       </td>
                       <td className="px-4 py-3 text-zinc-500 hidden sm:table-cell">
-                        {new Date(incident.started_at).toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US', {
+                        {new Date(incident.started_at + 'Z').toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US', {
                           month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
                         })}
                       </td>

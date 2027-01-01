@@ -39,34 +39,6 @@ export async function fetchTurkeyTrends(env: Env): Promise<TrendItem[]> {
   }
 }
 
-// Get weekly outage data for Turkey sites
-export async function getWeeklyOutageData(env: Env): Promise<{
-  totalIncidents: number;
-  sites: { name: string; url: string; incidents: number; totalDowntimeMin: number }[];
-}> {
-  const result = await env.DB.prepare(`
-    SELECT ts.name, ts.url, COUNT(ti.id) as incidents,
-      SUM(
-        CASE WHEN ti.resolved_at IS NOT NULL
-        THEN ROUND((julianday(ti.resolved_at) - julianday(ti.started_at)) * 1440)
-        ELSE ROUND((julianday('now') - julianday(ti.started_at)) * 1440)
-        END
-      ) as total_downtime_min
-    FROM turkey_incidents ti
-    JOIN turkey_sites ts ON ti.site_id = ts.id
-    WHERE ti.started_at >= datetime('now', '-7 days')
-    GROUP BY ts.id
-    ORDER BY incidents DESC
-  `).all<{ name: string; url: string; incidents: number; total_downtime_min: number }>();
-
-  return {
-    totalIncidents: result.results.reduce((a, r) => a + r.incidents, 0),
-    sites: result.results.map(r => ({
-      name: r.name, url: r.url, incidents: r.incidents, totalDowntimeMin: r.total_downtime_min || 0,
-    })),
-  };
-}
-
 // Get performance rankings for Turkey sites
 export async function getPerformanceRankings(env: Env): Promise<{
   fastest: { name: string; avg_ms: number }[];

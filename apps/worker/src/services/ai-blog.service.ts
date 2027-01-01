@@ -1,5 +1,5 @@
 import type { Env } from '../env';
-import { fetchTurkeyTrends, getWeeklyOutageData, getPerformanceRankings, cacheTrends } from './trends.service';
+import { fetchTurkeyTrends, getPerformanceRankings, cacheTrends } from './trends.service';
 import { slugify } from '../lib/slugify';
 
 interface AiResponse {
@@ -71,84 +71,6 @@ async function generateContent(env: Env, systemPrompt: string, userPrompt: strin
 }
 
 // ===== POST GENERATORS =====
-
-async function generateAIOutagePost(
-  env: Env,
-  outageData: { totalIncidents: number; sites: { name: string; url: string; incidents: number; totalDowntimeMin: number }[] },
-  weekDate: string,
-) {
-  const hasOutages = outageData.totalIncidents > 0;
-
-  let dataBlock: string;
-  if (hasOutages) {
-    const rows = outageData.sites.map(s =>
-      `| ${s.name} | ${s.incidents} kesinti | ${s.totalDowntimeMin} dakika | ${s.url} |`,
-    ).join('\n');
-    dataBlock = `Toplam ${outageData.totalIncidents} kesinti tespit edildi.\n\nSite | Kesinti | Süre | URL\n${rows}`;
-  } else {
-    dataBlock = 'Bu hafta izlenen 33 sitenin hiçbirinde kesinti yaşanmadı.';
-  }
-
-  const trPrompt = `Tarih: ${weekDate}
-Veri kaynağı: LiveDetector Türkiye Paneli (33 popüler Türk sitesini 7/24 izliyor)
-
-${dataBlock}
-
-Bu verilere dayanarak kapsamlı bir haftalık kesinti analiz raporu yaz.
-
-İçerikte şunları ele al:
-1. Genel değerlendirme - bu hafta Türkiye'nin internet sağlığı nasıldı?
-2. ${hasOutages ? 'Etkilenen sitelerin detaylı analizi - neden çökmüş olabilir? (sunucu yükü, bakım, DDoS, altyapı sorunları vb.)' : 'Neden kesintisiz bir hafta yaşandı? Altyapı yatırımları, CDN kullanımı gibi faktörler.'}
-3. Kullanıcılar için pratik tavsiyeler - bir site çöktüğünde ne yapmalı?
-4. Türkiye internet altyapısının genel durumu hakkında yorum
-5. Önümüzdeki hafta için tahmin ve dikkat edilmesi gerekenler
-
-Makale sonunda LiveDetector Türkiye Paneli'ni (livedetector.softween.com/turkiye) önererek bitir.`;
-
-  const contentTr = await generateContent(env, SYSTEM_PROMPT_TR, trPrompt);
-  if (!contentTr) return null;
-
-  const enPrompt = `Date: ${weekDate}
-Data source: LiveDetector Turkey Dashboard (monitors 33 popular Turkish sites 24/7)
-
-${dataBlock}
-
-Write a comprehensive weekly outage analysis report based on this data.
-
-Cover these points:
-1. Overall assessment - how was Turkey's internet health this week?
-2. ${hasOutages ? 'Detailed analysis of affected sites - why might they have gone down? (server load, maintenance, DDoS, infrastructure issues, etc.)' : 'Why was it an outage-free week? Factors like infrastructure investments, CDN usage.'}
-3. Practical advice for users - what to do when a site goes down
-4. Commentary on the overall state of Turkey's internet infrastructure
-5. Predictions and things to watch for next week
-
-End by recommending the LiveDetector Turkey Dashboard (livedetector.softween.com/turkiye).`;
-
-  const contentEn = await generateContent(env, SYSTEM_PROMPT_EN, enPrompt);
-
-  const title = hasOutages
-    ? `Haftalık Kesinti Analizi: ${weekDate} — ${outageData.totalIncidents} Kesinti Tespit Edildi`
-    : `Haftalık Kesinti Analizi: ${weekDate} — Tüm Siteler Stabil`;
-  const titleEn = hasOutages
-    ? `Weekly Outage Analysis: ${weekDate} — ${outageData.totalIncidents} Outages Detected`
-    : `Weekly Outage Analysis: ${weekDate} — All Sites Stable`;
-  const excerpt = hasOutages
-    ? `LiveDetector AI analizi: Türkiye'nin en popüler sitelerinde bu hafta ${outageData.totalIncidents} kesinti yaşandı. Nedenleri, etkileri ve kullanıcı tavsiyeleri...`
-    : `LiveDetector AI analizi: Bu hafta Türkiye'nin 33 popüler sitesi sorunsuz çalıştı. Altyapı değerlendirmesi ve gelecek hafta öngörüleri...`;
-
-  return {
-    slug: `ai-kesinti-analizi-${slugify(weekDate)}`,
-    title,
-    title_en: titleEn,
-    excerpt,
-    content: wrapContent(contentTr, title, weekDate, 'outage'),
-    content_en: contentEn ? wrapContent(contentEn, titleEn, weekDate, 'outage', true) : null,
-    tags: hasOutages
-      ? ['kesinti-raporu', 'site-coktu', 'turkiye-internet', ...outageData.sites.slice(0, 3).map(s => slugify(s.name))]
-      : ['kesinti-raporu', 'turkiye-internet', 'stabil'],
-    category: 'kesinti' as const,
-  };
-}
 
 async function generateAITrendPost(
   env: Env,
@@ -232,7 +154,7 @@ async function generateAIPerformancePost(
   const avgSlow = Math.round(perf.slowest.reduce((a, s) => a + s.avg_ms, 0) / perf.slowest.length);
 
   const trPrompt = `Tarih: ${weekDate}
-Kaynak: LiveDetector Türkiye Paneli — 33 sitenin son 7 günlük ortalama yanıt süreleri
+Kaynak: LiveDetector Türkiye Paneli — izlenen sitelerin son 7 günlük ortalama yanıt süreleri
 
 EN HIZLI SİTELER (ortalama: ${avgFast}ms):
 ${fastTable}
@@ -254,7 +176,7 @@ Makale sonunda LiveDetector'ın performans takibi yapabildiğini ve livedetector
   if (!contentTr) return null;
 
   const enPrompt = `Date: ${weekDate}
-Source: LiveDetector Turkey Dashboard — 7-day average response times of 33 sites
+Source: LiveDetector Turkey Dashboard — 7-day average response times of the monitored sites
 
 FASTEST SITES (average: ${avgFast}ms):
 ${fastTable}
@@ -292,14 +214,14 @@ function wrapContent(
   aiContent: string,
   title: string,
   date: string,
-  type: 'outage' | 'trend' | 'performance',
+  type: 'trend' | 'performance',
   isEnglish = false,
 ): string {
   const labels = isEnglish
     ? { source: 'Data Source', platform: 'LiveDetector Turkey Dashboard', auto: 'This article was generated by LiveDetector AI based on real monitoring data.', cta: 'Check real-time status of Turkey\'s popular sites', ctaBtn: 'View Turkey Dashboard', period: 'Report Period' }
     : { source: 'Veri Kaynağı', platform: 'LiveDetector Türkiye Paneli', auto: 'Bu makale, LiveDetector AI tarafından gerçek izleme verileri kullanılarak oluşturulmuştur.', cta: 'Türkiye\'nin popüler sitelerinin anlık durumunu görüntüleyin', ctaBtn: 'Türkiye Paneli\'ni Aç', period: 'Rapor Dönemi' };
 
-  const typeIcon = type === 'outage' ? '🔴' : type === 'trend' ? '📈' : '⚡';
+  const typeIcon = type === 'trend' ? '📈' : '⚡';
 
   let html = '';
 
@@ -331,18 +253,13 @@ export async function generateAIBlogContent(env: Env): Promise<number> {
 
   // Deduplication check
   const existing = await env.DB.prepare(
-    "SELECT id FROM blog_posts WHERE slug LIKE 'ai-kesinti-analizi-%' AND created_at >= datetime('now', '-6 days')",
+    "SELECT id FROM blog_posts WHERE slug LIKE 'ai-%' AND created_at >= datetime('now', '-6 days')",
   ).first();
   if (existing) return 0;
 
   const posts: { slug: string; title: string; title_en: string | null; excerpt: string; content: string; content_en: string | null; tags: string[]; category: string }[] = [];
 
-  // 1. AI outage analysis
-  const outageData = await getWeeklyOutageData(env);
-  const outagePost = await generateAIOutagePost(env, outageData, weekDate);
-  if (outagePost) posts.push(outagePost);
-
-  // 2. AI trend article
+  // 1. AI trend article
   const trends = await fetchTurkeyTrends(env);
   if (trends.length > 0) {
     await cacheTrends(env, trends);
@@ -350,7 +267,7 @@ export async function generateAIBlogContent(env: Env): Promise<number> {
     if (trendPost) posts.push(trendPost);
   }
 
-  // 3. AI performance deep-dive
+  // 2. AI performance deep-dive
   const perfData = await getPerformanceRankings(env);
   const perfPost = await generateAIPerformancePost(env, perfData, weekDate);
   if (perfPost) posts.push(perfPost);
@@ -377,19 +294,15 @@ export async function generateAIBlogContent(env: Env): Promise<number> {
 
 export async function previewAIBlogContent(env: Env): Promise<{
   posts: { title: string; title_en: string | null; excerpt: string; content_preview: string; content_en_preview: string | null; tags: string[]; category: string }[];
-  data: { outages: any; trends: any; performance: any };
+  data: { trends: any; performance: any };
 }> {
   const now = new Date();
   const weekDate = now.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
 
-  const outageData = await getWeeklyOutageData(env);
   const trends = await fetchTurkeyTrends(env);
   const perfData = await getPerformanceRankings(env);
 
   const posts: any[] = [];
-
-  const outagePost = await generateAIOutagePost(env, outageData, weekDate);
-  if (outagePost) posts.push({ ...outagePost, content_preview: outagePost.content.substring(0, 2000), content_en_preview: outagePost.content_en?.substring(0, 2000) || null });
 
   if (trends.length > 0) {
     const trendPost = await generateAITrendPost(env, trends, weekDate);
@@ -409,6 +322,6 @@ export async function previewAIBlogContent(env: Env): Promise<{
       tags: p.tags,
       category: p.category,
     })),
-    data: { outages: outageData, trends: trends.slice(0, 5), performance: perfData },
+    data: { trends: trends.slice(0, 5), performance: perfData },
   };
 }

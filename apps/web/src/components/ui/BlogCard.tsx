@@ -11,10 +11,9 @@ interface Props {
 }
 
 const categoryColors: Record<string, string> = {
-  trends: 'bg-violet-500/10 text-violet-400 border-violet-500/20',
-  outages: 'bg-red-500/10 text-red-400 border-red-500/20',
-  analysis: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-  general: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20',
+  trend: 'bg-violet-500/10 text-violet-400 border-violet-500/20',
+  analiz: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+  genel: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20',
 };
 
 export default function BlogCard({ slug, title, excerpt, category, publishedAt, tags }: Props) {
@@ -22,9 +21,9 @@ export default function BlogCard({ slug, title, excerpt, category, publishedAt, 
   const lang = i18n.language;
 
   const categoryLabel = t(`blog.${category}`, { defaultValue: category });
-  const colorClass = categoryColors[category] || categoryColors.general;
+  const colorClass = categoryColors[category] || categoryColors.genel;
 
-  const formattedDate = new Date(publishedAt).toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-US', {
+  const formattedDate = new Date(publishedAt + 'Z').toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-US', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

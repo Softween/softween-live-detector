@@ -8,7 +8,7 @@ import LanguageSwitcher from '../components/ui/LanguageSwitcher';
 import Spinner from '../components/ui/Spinner';
 import { useSEO } from '../hooks/useSEO';
 
-const CATEGORIES = ['all', 'trends', 'outages', 'analysis', 'general'] as const;
+const CATEGORIES = ['all', 'trend', 'analiz', 'genel'] as const;
 const LIMIT = 9;
 
 export default function BlogList() {
@@ -21,10 +21,10 @@ export default function BlogList() {
   const [category, setCategory] = useState<string>('all');
 
   useSEO({
-    title: lang === 'tr' ? 'Blog — Türkiye İnternet Sağlığı ve Kesinti Haberleri' : 'Blog — Turkey Internet Health & Outage News',
+    title: lang === 'tr' ? 'Blog — Türkiye İnternet Sağlığı ve Site Hızları' : 'Blog — Turkey Internet Health & Site Speed',
     description: lang === 'tr'
-      ? 'Türkiye\'nin popüler sitelerinin haftalık kesinti raporları, performans analizleri, Google Trends verileri ve AI destekli teknoloji makaleleri.'
-      : 'Weekly outage reports, performance analysis, Google Trends data and AI-powered tech articles about Turkey\'s popular websites.',
+      ? 'Türkiye\'nin popüler sitelerinin haftalık hız sıralamaları, performans analizleri, Google Trends verileri ve AI destekli teknoloji makaleleri.'
+      : 'Weekly speed rankings, performance analysis, Google Trends data and AI-powered tech articles about Turkey\'s popular websites.',
   });
 
   useEffect(() => {

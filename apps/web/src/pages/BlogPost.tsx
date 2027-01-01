@@ -8,10 +8,9 @@ import LanguageSwitcher from '../components/ui/LanguageSwitcher';
 import { useSEO } from '../hooks/useSEO';
 
 const categoryColors: Record<string, string> = {
-  trends: 'bg-violet-500/10 text-violet-400 border-violet-500/20',
-  outages: 'bg-red-500/10 text-red-400 border-red-500/20',
-  analysis: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-  general: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20',
+  trend: 'bg-violet-500/10 text-violet-400 border-violet-500/20',
+  analiz: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+  genel: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20',
 };
 
 export default function BlogPost() {
@@ -90,8 +89,8 @@ export default function BlogPost() {
   }
 
   const categoryLabel = t(`blog.${post.category}`, { defaultValue: post.category });
-  const colorClass = categoryColors[post.category] || categoryColors.general;
-  const formattedDate = new Date(post.published_at).toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-US', {
+  const colorClass = categoryColors[post.category] || categoryColors.genel;
+  const formattedDate = new Date(post.published_at + 'Z').toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-US', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -246,7 +245,7 @@ export default function BlogPost() {
                         {lang === 'en' && p.title_en ? p.title_en : p.title}
                       </p>
                       <span className="text-[10px] text-zinc-600 mt-0.5 block">
-                        {new Date(p.published_at).toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-US', {
+                        {new Date(p.published_at + 'Z').toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-US', {
                           month: 'short',
                           day: 'numeric',
                         })}
