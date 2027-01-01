@@ -199,7 +199,7 @@
     "expectedStatus": "Beklenen",
     "timeoutLabel": "Timeout",
     "uptimeHistory": "Uptime Geçmişi",
-    "last90days": "Son 90 gün",
+    "last30days": "Son 30 gün",
     "daysAgoLabel": "gün önce",
     "todayLabel": "Bugün",
     "badge": "Rozet Ekle",
@@ -299,7 +299,7 @@
     "someDown": "Bazı Sistemler Down",
     "someIssues": "Bazı Sistemlerde Sorun Var",
     "uptime": "uptime",
-    "days90ago": "90 gün önce",
+    "days30ago": "30 gün önce",
     "today": "Bugün",
     "poweredBy": "LiveDetector tarafından desteklenmektedir"
   },

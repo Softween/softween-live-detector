@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { updateStatusPageSchema } from 'shared';
+import { DATA_RETENTION_DAYS, updateStatusPageSchema } from 'shared';
 import type { StatusPage, IncidentUpdate } from 'shared';
 import { authMiddleware } from '../middleware/auth';
 import type { Env } from '../env';
@@ -42,7 +42,7 @@ statusPage.get('/s/:slug', async (c) => {
 
   const monitors = monitorsResult.results;
 
-  // Get 90-day daily uptime + overall uptime for each monitor
+  // Get daily uptime + overall uptime for each monitor, as far back as checks are kept
   const monitorsWithUptime = await Promise.all(
     monitors.map(async (m) => {
       const dailyResult = await c.env.DB.prepare(
@@ -50,7 +50,7 @@ statusPage.get('/s/:slug', async (c) => {
                 COUNT(*) as total,
                 SUM(CASE WHEN status = 'up' THEN 1 ELSE 0 END) as up_count
          FROM checks
-         WHERE monitor_id = ? AND checked_at >= datetime('now', '-90 days')
+         WHERE monitor_id = ? AND checked_at >= datetime('now', '-${DATA_RETENTION_DAYS} days')
          GROUP BY DATE(checked_at)
          ORDER BY date ASC`,
       ).bind(m.id).all<{ date: string; total: number; up_count: number }>();

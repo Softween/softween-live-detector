@@ -1,11 +1,11 @@
-import type { DailyUptime } from 'shared';
+import { DATA_RETENTION_DAYS, type DailyUptime } from 'shared';
 
 interface UptimeBarProps {
   data: DailyUptime[];
   days?: number;
 }
 
-export default function UptimeBar({ data, days = 90 }: UptimeBarProps) {
+export default function UptimeBar({ data, days = DATA_RETENTION_DAYS }: UptimeBarProps) {
   // Create a map for quick lookup
   const map = new Map(data.map((d) => [d.date, d]));
 

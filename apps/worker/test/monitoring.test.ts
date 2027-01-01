@@ -185,6 +185,19 @@ describe('a monitor', () => {
     assert.equal(await badge(), '100%');
   });
 
+  it('shows the 30 days of history that are kept', async () => {
+    addMonitor('shop');
+    for (const days of [1, 29, 45]) {
+      t.sqlite.prepare("INSERT INTO checks (id, monitor_id, status, checked_at) VALUES (?, 'shop', 'up', datetime('now', ?))").run(`c${days}`, `-${days} days`);
+    }
+    t.sqlite.exec(`INSERT INTO status_pages (id, user_id, slug, title, is_public) VALUES ('p', 'jane', 'jane', 'Jane', 1);
+      INSERT INTO status_page_monitors (id, status_page_id, monitor_id, sort_order) VALUES ('pm', 'p', 'shop', 0)`);
+    const get = async (path: string) => (await t.post(path, {}, { userId: 'jane', method: 'GET' })).json();
+    const page = await get('/api/status-page/s/jane') as { groups: { monitors: { daily_uptime: unknown[] }[] }[] };
+    assert.equal(page.groups[0].monitors[0].daily_uptime.length, 2);
+    for (const query of ['', '?days=90']) assert.equal((await get(`/api/checks/shop/daily-uptime${query}`) as unknown[]).length, 2, query);
+  });
+
   it('comes with a new account as an example that is up', async () => {
     t.sites(up);
     await t.post('/api/auth/register', { email: 'new@site.test', password: 'password1', name: 'New' });

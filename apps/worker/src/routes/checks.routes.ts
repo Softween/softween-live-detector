@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { DATA_RETENTION_DAYS } from 'shared';
 import { getCheckHistory, getMonitorStats } from '../services/check.service';
 import { authMiddleware } from '../middleware/auth';
 import type { Env } from '../env';
@@ -45,11 +46,11 @@ checks.get('/:monitorId/stats', async (c) => {
   }
 });
 
-// Daily uptime for 90-day bar
+// Daily uptime for the bar, as far back as checks are kept
 checks.get('/:monitorId/daily-uptime', async (c) => {
   const userId = c.get('userId');
   const monitorId = c.req.param('monitorId');
-  const days = Math.min(parseInt(c.req.query('days') || '90', 10), 90);
+  const days = Math.min(parseInt(c.req.query('days') || String(DATA_RETENTION_DAYS), 10), DATA_RETENTION_DAYS);
 
   // Verify ownership
   const monitor = await c.env.DB.prepare(

@@ -131,7 +131,7 @@ export default function StatusPage() {
                     </div>
                     <UptimeBar data={monitor.daily_uptime} />
                     <div className="flex justify-between mt-2">
-                      <span className="text-[10px] text-zinc-600">{t('statusPage.days90ago')}</span>
+                      <span className="text-[10px] text-zinc-600">{t('statusPage.days30ago')}</span>
                       <span className="text-[10px] text-zinc-600">{t('statusPage.today')}</span>
                     </div>
                   </div>

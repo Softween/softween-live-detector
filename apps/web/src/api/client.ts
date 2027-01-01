@@ -104,8 +104,8 @@ export const api = {
       request<PaginatedResponse<Check>>(`/api/checks/${monitorId}/history?page=${page}&limit=${limit}`),
     stats: (monitorId: string, period: '24h' | '7d' | '30d' = '24h') =>
       request<MonitorStats>(`/api/checks/${monitorId}/stats?period=${period}`),
-    dailyUptime: (monitorId: string, days = 90) =>
-      request<DailyUptime[]>(`/api/checks/${monitorId}/daily-uptime?days=${days}`),
+    dailyUptime: (monitorId: string) =>
+      request<DailyUptime[]>(`/api/checks/${monitorId}/daily-uptime`),
     exportData: (monitorId: string, format: 'csv' | 'json' = 'csv') =>
       requestRaw(`/api/checks/${monitorId}/export?format=${format}`),
   },

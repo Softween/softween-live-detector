@@ -199,7 +199,7 @@
     "expectedStatus": "Expected",
     "timeoutLabel": "Timeout",
     "uptimeHistory": "Uptime History",
-    "last90days": "Last 90 days",
+    "last30days": "Last 30 days",
     "daysAgoLabel": "days ago",
     "todayLabel": "Today",
     "badge": "Embed Badge",
@@ -299,7 +299,7 @@
     "someDown": "Some Systems Down",
     "someIssues": "Some Systems Have Issues",
     "uptime": "uptime",
-    "days90ago": "90 days ago",
+    "days30ago": "30 days ago",
     "today": "Today",
     "poweredBy": "Powered by LiveDetector"
   },

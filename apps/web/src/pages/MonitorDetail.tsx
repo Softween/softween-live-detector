@@ -287,11 +287,11 @@ export default function MonitorDetail() {
         <div className="card p-5 mb-6">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">{t('detail.uptimeHistory')}</h3>
-            <span className="text-[10px] text-zinc-600">{t('detail.last90days')}</span>
+            <span className="text-[10px] text-zinc-600">{t('detail.last30days')}</span>
           </div>
           <UptimeBar data={dailyUptime} />
           <div className="flex justify-between mt-2">
-            <span className="text-[10px] text-zinc-600">90 {t('detail.daysAgoLabel')}</span>
+            <span className="text-[10px] text-zinc-600">30 {t('detail.daysAgoLabel')}</span>
             <span className="text-[10px] text-zinc-600">{t('detail.todayLabel')}</span>
           </div>
         </div>

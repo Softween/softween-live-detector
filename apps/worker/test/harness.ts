@@ -23,12 +23,15 @@ const { statusPageRoutes } = await import('../src/routes/status-page.routes.ts')
 const { monitorRoutes } = await import('../src/routes/monitors.routes.ts');
 const { turkeyRoutes } = await import('../src/routes/turkey.routes.ts');
 const { webhookRoutes } = await import('../src/routes/webhook.routes.ts');
+const { heartbeatRoutes } = await import('../src/routes/heartbeat.routes.ts');
+const { checkRoutes } = await import('../src/routes/checks.routes.ts');
 const { signJWT } = await import('../src/lib/jwt.ts');
 export const limits = await import('../src/lib/limits.ts');
 export const { sendEmail } = await import('../src/lib/resend.ts');
 export const { sendSlowResponseNotification, sendStatusNotification } = await import('../src/services/notification.service.ts');
 export const { runCleanup } = await import('../src/services/cleanup.service.ts');
 export const { handleScheduled } = await import('../src/cron/scheduled.ts');
+export const { checkExpiredHeartbeats } = await import('../src/services/heartbeat.service.ts');
 export const ping = await import('../src/services/ping.service.ts');
 
 const MIGRATIONS = new URL('../migrations/', import.meta.url);
@@ -100,7 +103,9 @@ export function setup() {
     .route('/api/monitors', monitorRoutes)
     .route('/api/turkey', turkeyRoutes)
     .route('/api/status-page', statusPageRoutes)
-    .route('/api/webhooks', webhookRoutes);
+    .route('/api/webhooks', webhookRoutes)
+    .route('/api/heartbeat', heartbeatRoutes)
+    .route('/api/checks', checkRoutes);
   const today = () => Math.floor(Date.now() / 86_400_000);
 
   return {
