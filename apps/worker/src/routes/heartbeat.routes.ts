@@ -14,14 +14,14 @@ const heartbeat = new Hono<HBEnv>();
 // Public endpoint - heartbeat ping
 heartbeat.post('/ping/:token', async (c) => {
   const token = c.req.param('token');
-  const success = await handleHeartbeatPing(c.env, token);
+  const success = await handleHeartbeatPing(c.env, token, c.executionCtx);
   if (!success) return c.json({ error: 'Invalid token' }, 404);
   return c.json({ status: 'ok' });
 });
 
 heartbeat.post('/ping/:token/fail', async (c) => {
   const token = c.req.param('token');
-  const success = await handleHeartbeatPing(c.env, token, true);
+  const success = await handleHeartbeatPing(c.env, token, c.executionCtx, true);
   if (!success) return c.json({ error: 'Invalid token' }, 404);
   return c.json({ status: 'fail recorded' });
 });

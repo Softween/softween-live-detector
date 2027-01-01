@@ -64,11 +64,14 @@ export async function sendEmail(
 const mailTime = () =>
   `${new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'long', timeStyle: 'short' })} (Türkiye saati)`;
 
-export function buildDownEmailHtml(monitorName: string, monitorUrl: string, error: string): string {
+type AlertSource = 'monitor' | 'heartbeat';
+const NOUN = { monitor: 'Site', heartbeat: 'Heartbeat' };
+
+export function buildDownEmailHtml(monitorName: string, monitorUrl: string, error: string, source: AlertSource = 'monitor'): string {
   return String(html`
     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2 style="color: #dc2626;">Site Down Bildirimi</h2>
-      <p><strong>${monitorName}</strong> sitesi erişilemez durumda.</p>
+      <h2 style="color: #dc2626;">${NOUN[source]} Down Bildirimi</h2>
+      <p><strong>${monitorName}</strong>${source === 'monitor' ? ' sitesi' : ''} erişilemez durumda.</p>
       <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
         <tr><td style="padding: 8px; border: 1px solid #e5e7eb; font-weight: bold;">URL</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${monitorUrl}</td></tr>
         <tr><td style="padding: 8px; border: 1px solid #e5e7eb; font-weight: bold;">Hata</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${error}</td></tr>
@@ -79,11 +82,11 @@ export function buildDownEmailHtml(monitorName: string, monitorUrl: string, erro
   `);
 }
 
-export function buildUpEmailHtml(monitorName: string, monitorUrl: string): string {
+export function buildUpEmailHtml(monitorName: string, monitorUrl: string, source: AlertSource = 'monitor'): string {
   return String(html`
     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2 style="color: #16a34a;">Site Tekrar Aktif</h2>
-      <p><strong>${monitorName}</strong> sitesi tekrar erişilebilir durumda.</p>
+      <h2 style="color: #16a34a;">${NOUN[source]} Tekrar Aktif</h2>
+      <p><strong>${monitorName}</strong>${source === 'monitor' ? ' sitesi' : ''} tekrar erişilebilir durumda.</p>
       <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
         <tr><td style="padding: 8px; border: 1px solid #e5e7eb; font-weight: bold;">URL</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${monitorUrl}</td></tr>
         <tr><td style="padding: 8px; border: 1px solid #e5e7eb; font-weight: bold;">Zaman</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${mailTime()}</td></tr>

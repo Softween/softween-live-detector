@@ -17,6 +17,9 @@ export async function runCleanup(env: Env): Promise<void> {
       `DELETE FROM notification_log WHERE sent_at < datetime('now', '-${NOTIFICATION_LOG_RETENTION_DAYS} days')`,
     ),
     env.DB.prepare(
+      `DELETE FROM heartbeat_notification_log WHERE sent_at < datetime('now', '-${NOTIFICATION_LOG_RETENTION_DAYS} days')`,
+    ),
+    env.DB.prepare(
       `DELETE FROM turkey_checks WHERE checked_at < datetime('now', '-${TURKEY_DATA_RETENTION_DAYS} days')`,
     ),
     env.DB.prepare(

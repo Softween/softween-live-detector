@@ -1,6 +1,7 @@
 import { MAX_HEARTBEATS_PER_USER } from 'shared';
 import type { HeartbeatMonitor } from 'shared';
 import type { Env } from '../env';
+import { sendStatusNotification } from './notification.service';
 
 export async function listHeartbeats(env: Env, userId: string): Promise<HeartbeatMonitor[]> {
   const result = await env.DB.prepare(
@@ -40,43 +41,45 @@ export async function deleteHeartbeat(env: Env, id: string, userId: string): Pro
   return result.meta.changes > 0;
 }
 
-export async function handleHeartbeatPing(env: Env, token: string, fail?: boolean): Promise<boolean> {
+/** Records a ping, or a failure the job reports itself, and tells the owner when that changed the status. */
+export async function handleHeartbeatPing(
+  env: Env,
+  token: string,
+  ctx: Pick<ExecutionContext, 'waitUntil'>,
+  fail?: boolean,
+): Promise<boolean> {
   const hb = await env.DB.prepare(
-    'SELECT * FROM heartbeat_monitors WHERE token = ?',
-  ).bind(token).first<HeartbeatMonitor>();
+    'SELECT id FROM heartbeat_monitors WHERE token = ?',
+  ).bind(token).first<Pick<HeartbeatMonitor, 'id'>>();
 
   if (!hb) return false;
 
-  if (fail) {
-    await env.DB.prepare(
-      "UPDATE heartbeat_monitors SET status = 'down', updated_at = datetime('now') WHERE id = ?",
-    ).bind(hb.id).run();
-  } else {
-    await env.DB.prepare(
-      "UPDATE heartbeat_monitors SET status = 'up', last_ping_at = datetime('now'), updated_at = datetime('now') WHERE id = ?",
-    ).bind(hb.id).run();
+  const down = "UPDATE heartbeat_monitors SET status = 'down', updated_at = datetime('now') WHERE id = ?";
+  const up = "UPDATE heartbeat_monitors SET status = 'up', last_ping_at = datetime('now'), updated_at = datetime('now') WHERE id = ?";
+
+  // The condition is in the UPDATE: of two pings at the same moment only one changes the status and sends the message
+  const { meta } = await env.DB.prepare(fail ? `${down} AND status != 'down'` : `${up} AND status = 'down'`).bind(hb.id).run();
+  if (meta.changes > 0) {
+    ctx.waitUntil(sendStatusNotification(hb.id, fail ? 'down' : 'up', fail ? 'The job reported a failure' : null, env, 'heartbeat'));
+  } else if (!fail) {
+    await env.DB.prepare(up).bind(hb.id).run();
   }
 
   return true;
 }
 
+/** Marks the heartbeats whose ping did not arrive within interval and grace period as down and tells their owners. */
 export async function checkExpiredHeartbeats(env: Env): Promise<void> {
-  // Find heartbeats that haven't been pinged within expected_interval + grace_period
+  // One statement finds and marks them: of two runs at the same time only one gets a row back
   const expired = await env.DB.prepare(
-    `SELECT hb.*, u.email, ns.email_enabled, ns.telegram_enabled, ns.telegram_bot_token, ns.telegram_chat_id
-     FROM heartbeat_monitors hb
-     JOIN users u ON hb.user_id = u.id
-     LEFT JOIN notification_settings ns ON u.id = ns.user_id
-     WHERE hb.status != 'down'
-       AND hb.last_ping_at IS NOT NULL
-       AND datetime(hb.last_ping_at, '+' || (hb.expected_interval_seconds + hb.grace_period_seconds) || ' seconds') < datetime('now')`,
-  ).all<HeartbeatMonitor & { email: string; email_enabled: number | null; telegram_enabled: number | null; telegram_bot_token: string | null; telegram_chat_id: string | null }>();
+    `UPDATE heartbeat_monitors SET status = 'down', updated_at = datetime('now')
+     WHERE status != 'down'
+       AND last_ping_at IS NOT NULL
+       AND datetime(last_ping_at, '+' || (expected_interval_seconds + grace_period_seconds) || ' seconds') < datetime('now')
+     RETURNING id`,
+  ).all<Pick<HeartbeatMonitor, 'id'>>();
 
-  if (!expired.results || expired.results.length === 0) return;
-
-  for (const hb of expired.results) {
-    await env.DB.prepare(
-      "UPDATE heartbeat_monitors SET status = 'down', updated_at = datetime('now') WHERE id = ?",
-    ).bind(hb.id).run();
-  }
+  await Promise.allSettled(
+    expired.results.map((hb) => sendStatusNotification(hb.id, 'down', 'No ping arrived in time', env, 'heartbeat')),
+  );
 }

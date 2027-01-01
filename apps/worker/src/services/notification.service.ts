@@ -29,16 +29,24 @@ async function sendAlertEmail(
   return sendEmail({ kind: user.established === 1 ? 'alert' : 'alert_new', to: user.email, subject, html }, '', env);
 }
 
+// Only these fixed names reach the SQL below. A heartbeat has no address of its own, and its ping address is a secret
+const SOURCES = {
+  monitor: { table: 'monitors', url: 'm.url', log: 'notification_log', logId: 'monitor_id' },
+  heartbeat: { table: 'heartbeat_monitors', url: 'NULL', log: 'heartbeat_notification_log', logId: 'heartbeat_id' },
+} as const;
+
 export async function sendStatusNotification(
   monitorId: string,
   type: 'down' | 'up',
   errorMessage: string | null,
   env: Env,
+  source: keyof typeof SOURCES = 'monitor',
 ): Promise<void> {
+  const { table, url: urlColumn, log, logId } = SOURCES[source];
   const monitor = await env.DB.prepare(
-    `SELECT m.name, m.url, m.user_id, u.email, u.email_verified, ${ESTABLISHED} AS established, ns.email_enabled, ns.cooldown_minutes, ns.webhook_url, ns.webhook_enabled,
+    `SELECT m.name, ${urlColumn} AS url, m.user_id, u.email, u.email_verified, ${ESTABLISHED} AS established, ns.email_enabled, ns.cooldown_minutes, ns.webhook_url, ns.webhook_enabled,
             ns.telegram_enabled, ns.telegram_bot_token, ns.telegram_chat_id
-     FROM monitors m
+     FROM ${table} m
      JOIN users u ON m.user_id = u.id
      LEFT JOIN notification_settings ns ON u.id = ns.user_id
      WHERE m.id = ?`,
@@ -46,7 +54,7 @@ export async function sendStatusNotification(
     .bind(monitorId)
     .first<{
       name: string;
-      url: string;
+      url: string | null;
       user_id: string;
       email: string;
       email_verified: number;
@@ -61,11 +69,12 @@ export async function sendStatusNotification(
     }>();
 
   if (!monitor) return;
+  const url = monitor.url ?? `${env.FRONTEND_URL}/heartbeats`;
 
   const cooldownMinutes = monitor.cooldown_minutes || 15;
   const recentNotification = await env.DB.prepare(
-    `SELECT id FROM notification_log
-     WHERE monitor_id = ? AND type = ? AND sent_at > datetime('now', '-' || ? || ' minutes')
+    `SELECT id FROM ${log}
+     WHERE ${logId} = ? AND type = ? AND sent_at > datetime('now', '-' || ? || ' minutes')
      LIMIT 1`,
   )
     .bind(monitorId, type, cooldownMinutes)
@@ -80,15 +89,15 @@ export async function sendStatusNotification(
 
   const html =
     type === 'down'
-      ? buildDownEmailHtml(monitor.name, monitor.url, errorMessage || 'Bilinmeyen hata')
-      : buildUpEmailHtml(monitor.name, monitor.url);
+      ? buildDownEmailHtml(monitor.name, url, errorMessage || 'Bilinmeyen hata', source)
+      : buildUpEmailHtml(monitor.name, url, source);
 
   const mail = await sendAlertEmail(monitor, subject, html, env);
 
   // Logged without a mail too: the log is also the cooldown of the webhook and Telegram
   if (mail !== 'failed') {
     await env.DB.prepare(
-      `INSERT INTO notification_log (id, user_id, monitor_id, type)
+      `INSERT INTO ${log} (id, user_id, ${logId}, type)
        VALUES (?, ?, ?, ?)`,
     )
       .bind(crypto.randomUUID(), monitor.user_id, monitorId, type)
@@ -103,8 +112,8 @@ export async function sendStatusNotification(
         ? `🔴 ${monitor.name} is DOWN`
         : `🟢 ${monitor.name} is back UP`;
       const desc = type === 'down'
-        ? `${monitor.url}\n${errorMessage || 'Unknown error'}`
-        : `${monitor.url} is responding again.`;
+        ? `${url}\n${errorMessage || 'Unknown error'}`
+        : source === 'heartbeat' ? `${url}\nIts ping arrived again.` : `${url} is responding again.`;
 
       await fetch(monitor.webhook_url, {
         method: 'POST',
@@ -127,8 +136,8 @@ export async function sendStatusNotification(
   // Telegram notification
   if (monitor.telegram_enabled === 1 && monitor.telegram_bot_token && monitor.telegram_chat_id) {
     const text = type === 'down'
-      ? `🔴 <b>${monitor.name}</b> is DOWN\n${monitor.url}\n${errorMessage || 'Unknown error'}`
-      : `🟢 <b>${monitor.name}</b> is back UP\n${monitor.url}`;
+      ? `🔴 <b>${monitor.name}</b> is DOWN\n${url}\n${errorMessage || 'Unknown error'}`
+      : `🟢 <b>${monitor.name}</b> is back UP\n${url}`;
     await sendTelegramMessage(monitor.telegram_bot_token, monitor.telegram_chat_id, text);
   }
 }
