@@ -53,7 +53,7 @@ export default function ResetPassword() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#09090b] px-4 relative">
+    <div className="min-h-screen flex items-center justify-center bg-[#09090b] px-4 relative overflow-hidden">
       <div className="absolute inset-0 bg-grid-pattern bg-grid opacity-20" />
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-gradient-radial from-violet-500/[0.05] via-transparent to-transparent" />
 

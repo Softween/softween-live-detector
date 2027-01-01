@@ -60,7 +60,7 @@ export default function StatusPage() {
   const pingColor = statusInfo.color === 'emerald' ? 'bg-emerald-400' : statusInfo.color === 'yellow' ? 'bg-yellow-400' : statusInfo.color === 'red' ? 'bg-red-400' : 'bg-blue-400';
 
   return (
-    <div className="min-h-screen bg-[#09090b] relative">
+    <div className="min-h-screen bg-[#09090b] relative overflow-hidden">
       <div className="absolute inset-0 bg-grid-pattern bg-grid opacity-20" />
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-gradient-radial from-violet-500/[0.05] via-transparent to-transparent" />
 
