@@ -1,4 +1,4 @@
-import type { Monitor, MonitorGroup, Tag, MonitorStats, Check, PaginatedResponse, DailyUptime, StatusPage, StatusPagePublic, HeartbeatMonitor, ApiKey, Team, TeamMember, WebhookLog, SLAReport, IncidentUpdate, TurkeyDashboard, TurkeyIncidentPublic, BlogPost, BlogListResponse, BulkImportResult, SitemapParseResult } from 'shared';
+import type { Monitor, MonitorGroup, Tag, MonitorStats, Check, PaginatedResponse, DailyUptime, StatusPage, StatusPagePublic, HeartbeatMonitor, ApiKey, Team, TeamMember, WebhookLog, SLAReport, IncidentUpdate, TurkeyDashboard, TurkeyIncidentPublic, BlogPost, BlogListResponse, BulkImportResult, SitemapParseResult, PingAnswer } from 'shared';
 import i18n from '../i18n';
 
 class ApiError extends Error {
@@ -90,14 +90,14 @@ export const api = {
   monitors: {
     list: () => request<Monitor[]>('/api/monitors'),
     get: (id: string) => request<Monitor>(`/api/monitors/${id}`),
-    create: (data: { name: string; url: string; method?: string; expected_status?: number; timeout_ms?: number; check_keyword?: string; check_interval_seconds?: number; custom_headers?: string; monitor_type?: string; port?: number; check_regions?: string; group_id?: string | null; tag_ids?: string[] }) =>
+    create: (data: { name: string; url: string; method?: string; expected_status?: number; timeout_ms?: number; check_keyword?: string; check_interval_seconds?: number; custom_headers?: string; monitor_type?: string; port?: number; group_id?: string | null; tag_ids?: string[] }) =>
       request<Monitor>('/api/monitors', { method: 'POST', body: JSON.stringify(data) }),
-    update: (id: string, data: Partial<{ name: string; url: string; method: string; expected_status: number; timeout_ms: number; check_keyword: string | null; maintenance_start: string | null; maintenance_end: string | null; check_interval_seconds: number; custom_headers: string | null; monitor_type: string; port: number | null; check_regions: string; group_id: string | null }>) =>
+    update: (id: string, data: Partial<{ name: string; url: string; method: string; expected_status: number; timeout_ms: number; check_keyword: string | null; maintenance_start: string | null; maintenance_end: string | null; check_interval_seconds: number; custom_headers: string | null; monitor_type: string; port: number | null; group_id: string | null }>) =>
       request<Monitor>(`/api/monitors/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
     delete: (id: string) => request<{ success: boolean }>(`/api/monitors/${id}`, { method: 'DELETE' }),
     pause: (id: string) => request<Monitor>(`/api/monitors/${id}/pause`, { method: 'POST' }),
     resume: (id: string) => request<Monitor>(`/api/monitors/${id}/resume`, { method: 'POST' }),
-    ping: (id: string) => request<Check>(`/api/monitors/${id}/ping`, { method: 'POST' }),
+    ping: (id: string) => request<PingAnswer>(`/api/monitors/${id}/ping`, { method: 'POST' }),
   },
   checks: {
     history: (monitorId: string, page = 1, limit = 50) =>

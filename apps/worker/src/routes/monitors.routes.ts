@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { createMonitorSchema, updateMonitorSchema } from 'shared';
-import type { Check } from 'shared';
+import type { PingAnswer } from 'shared';
 import {
   listMonitors,
   getMonitor,
@@ -8,7 +8,9 @@ import {
   updateMonitor,
   deleteMonitor,
   toggleMonitor,
+  isInMaintenanceWindow,
 } from '../services/monitor.service';
+import { announceChanges, recordChecks } from '../services/check.service';
 import { pingMonitor } from '../services/ping.service';
 import { authMiddleware } from '../middleware/auth';
 import type { Env } from '../env';
@@ -122,42 +124,23 @@ monitors.post('/:id/ping', async (c) => {
     return c.json({ error: 'Monitor not found' }, 404);
   }
 
-  const result = await pingMonitor({
-    id: monitor.id,
-    url: monitor.url,
-    method: monitor.method,
-    expected_status: monitor.expected_status,
-    timeout_ms: monitor.timeout_ms,
-    current_status: monitor.current_status,
-    check_keyword: monitor.check_keyword,
-    custom_headers: monitor.custom_headers,
-    monitor_type: monitor.monitor_type,
-    port: monitor.port,
-  }, c.env.SRE_PROBE_HEADER_SECRET);
+  const result = await pingMonitor(monitor, c.env.SRE_PROBE_HEADER_SECRET);
 
-  // Save the check result
-  await c.env.DB.prepare(
-    `INSERT INTO checks (id, monitor_id, status, status_code, response_time_ms, error_message)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(result.id, result.monitorId, result.status, result.statusCode, result.responseTime, result.error)
-    .run();
+  // Paused or in maintenance: the answer is shown, it is no check and opens nothing
+  if (monitor.is_active && !isInMaintenanceWindow(monitor)) {
+    c.executionCtx.waitUntil(announceChanges(c.env, await recordChecks(c.env, [result])));
+  }
 
-  // Update monitor status
-  await c.env.DB.prepare(
-    "UPDATE monitors SET current_status = ?, last_checked_at = datetime('now'), updated_at = datetime('now') WHERE id = ?",
-  )
-    .bind(result.status, result.monitorId)
-    .run();
-
-  // Return the check as a Check object
-  const check = await c.env.DB.prepare(
-    'SELECT * FROM checks WHERE id = ?',
-  )
-    .bind(result.id)
-    .first<Check>();
-
-  return c.json(check);
+  return c.json<PingAnswer>({
+    id: result.id,
+    monitor_id: result.monitorId,
+    status: result.status,
+    status_code: result.statusCode,
+    response_time_ms: result.responseTime,
+    error_message: result.error,
+    region: null,
+    checked_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+  });
 });
 
 export { monitors as monitorRoutes };

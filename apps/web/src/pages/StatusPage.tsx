@@ -143,7 +143,7 @@ export default function StatusPage() {
                         <span className="text-sm font-medium text-zinc-200">{monitor.name}</span>
                       </div>
                       <span className="text-xs text-zinc-500 tabular-nums font-medium">
-                        {monitor.uptime_percentage}%
+                        {monitor.daily_uptime.length > 0 ? `${monitor.uptime_percentage}%` : '-'}
                       </span>
                     </div>
                     <UptimeBar data={monitor.daily_uptime} />

@@ -6,9 +6,12 @@ import { getCurrentScope } from '@sentry/cloudflare';
 import { Hono } from 'hono';
 import type { Env } from '../src/env.ts';
 
-// The sources import each other without a file extension, which Node does not resolve by itself
+// The sources import each other without a file extension, which Node does not resolve by itself. Sockets exist only on
+// Cloudflare: a test says with globalThis.openSocket what a port answers.
+const SOCKETS = 'data:text/javascript,export const connect = (address) => globalThis.openSocket(address);';
 registerHooks({
   resolve(specifier, context, next) {
+    if (specifier === 'cloudflare:sockets') return { url: SOCKETS, format: 'module', shortCircuit: true };
     const ownSource = /^\.{1,2}\//.test(specifier) && !specifier.endsWith('.ts') && !context.parentURL?.includes('/node_modules/');
     return next(ownSource ? `${specifier}.ts` : specifier, context);
   },
@@ -17,11 +20,15 @@ registerHooks({
 const { authRoutes } = await import('../src/routes/auth.routes.ts');
 const { teamRoutes } = await import('../src/routes/team.routes.ts');
 const { statusPageRoutes } = await import('../src/routes/status-page.routes.ts');
+const { monitorRoutes } = await import('../src/routes/monitors.routes.ts');
+const { turkeyRoutes } = await import('../src/routes/turkey.routes.ts');
 const { signJWT } = await import('../src/lib/jwt.ts');
 export const limits = await import('../src/lib/limits.ts');
 export const { sendEmail } = await import('../src/lib/resend.ts');
 export const { sendStatusNotification } = await import('../src/services/notification.service.ts');
 export const { runCleanup } = await import('../src/services/cleanup.service.ts');
+export const { handleScheduled } = await import('../src/cron/scheduled.ts');
+export const ping = await import('../src/services/ping.service.ts');
 
 const MIGRATIONS = new URL('../migrations/', import.meta.url);
 
@@ -77,14 +84,20 @@ export function setup() {
   } as unknown as Parameters<ReturnType<typeof getCurrentScope>['setClient']>[0]);
 
   const webhooks: string[] = [];
+  let answer: (url: URL) => Response | Promise<Response> = () => Response.json({});
+  let online = true;
   globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     if (String(input) === 'https://hook.test/') webhooks.push(String(init?.body));
-    return Response.json({});
+    if (!online) throw new Error('The operation was aborted');
+    if (ping.CONTROLS.includes(String(input))) return new Response(null, { status: 204 });
+    return answer(new URL(String(input)));
   };
 
   const app = new Hono<{ Bindings: Env }>()
     .route('/api/auth', authRoutes)
     .route('/api/teams', teamRoutes)
+    .route('/api/monitors', monitorRoutes)
+    .route('/api/turkey', turkeyRoutes)
     .route('/api/status-page', statusPageRoutes);
   const today = () => Math.floor(Date.now() / 86_400_000);
 
@@ -94,12 +107,20 @@ export function setup() {
     mails,
     webhooks,
     sentry,
+    /** What the sites of the world answer from now on. */
+    sites(say: typeof answer) {
+      answer = say;
+    },
+    /** From now on our own line is cut, or whole again. */
+    cutLine(cut = true) {
+      online = !cut;
+    },
     /** POSTs like a browser and waits for the work behind the answer too. */
-    async post(path: string, body: object, { ip = '203.0.113.1', userId = '' } = {}): Promise<Response> {
+    async post(path: string, body: object, { ip = '203.0.113.1', userId = '', method = 'POST' } = {}): Promise<Response> {
       const background: Promise<unknown>[] = [];
       const headers: Record<string, string> = { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip };
       if (userId) headers.Cookie = `auth_token=${await signJWT({ sub: userId, email: `${userId}@site.test` }, env.JWT_SECRET)}`;
-      const response = await app.request(path, { method: 'POST', headers, body: JSON.stringify(body) }, env, {
+      const response = await app.request(path, { method, headers, body: method === 'GET' ? undefined : JSON.stringify(body) }, env, {
         waitUntil: (work: Promise<unknown>) => void background.push(work),
         passThroughOnException() {},
       } as unknown as ExecutionContext);

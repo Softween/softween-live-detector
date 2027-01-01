@@ -111,6 +111,8 @@ export default function MonitorDetail() {
       const check = await api.monitors.ping(id);
       if (check.status === 'up') {
         toast.success(t('monitor.pingSuccess', { time: check.response_time_ms }));
+      } else if (check.status === 'unknown') {
+        toast(t('status.unmeasured'));
       } else {
         toast.error(t('monitor.pingFailed'));
       }
@@ -205,10 +207,7 @@ export default function MonitorDetail() {
 
   const statusDuration = monitor.last_checked_at ? getTimeSince(monitor.last_checked_at, t) : null;
 
-  const checkIntervalSeconds = monitorAny.check_interval_seconds || 300;
-  const checkIntervalLabel = checkIntervalSeconds < 60
-    ? t('detail.checkIntervalDynamic', { seconds: checkIntervalSeconds })
-    : t('detail.checkIntervalDynamic', { seconds: checkIntervalSeconds });
+  const checkIntervalLabel = t('detail.checkIntervalDynamic', { minutes: Math.round(monitor.check_interval_seconds / 60) });
 
   return (
     <div>
@@ -242,9 +241,6 @@ export default function MonitorDetail() {
               </>
             )}
             <span>{t('detail.timeoutLabel')}: {monitor.timeout_ms / 1000}s</span>
-            {monitorAny.check_regions && monitorAny.check_regions !== 'auto' && (
-              <span>{t('detail.region')}: {monitorAny.check_regions.toUpperCase()}</span>
-            )}
           </div>
         </div>
         <div className="flex gap-2 flex-shrink-0 flex-wrap">
@@ -270,14 +266,18 @@ export default function MonitorDetail() {
         </div>
       </div>
 
+      {monitor.monitor_type === 'tcp' && monitor.current_status === 'unknown' && monitor.last_checked_at && (
+        <p className="card p-4 mb-8 text-sm text-zinc-400">{t('monitor.portUnmeasurable')}</p>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
         <div className="card p-5">
           <div className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">{t('detail.uptime')}</div>
-          <div className="text-2xl font-bold text-emerald-400 mt-1.5 tabular-nums">{stats.uptime_percentage}%</div>
+          <div className="text-2xl font-bold text-emerald-400 mt-1.5 tabular-nums">{stats.total_checks > 0 ? `${stats.uptime_percentage}%` : '-'}</div>
         </div>
         <div className="card p-5">
           <div className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">{t('detail.avgResponseTime')}</div>
-          <div className="text-2xl font-bold text-zinc-100 mt-1.5 tabular-nums">{formatMs(stats.avg_response_time_ms)}</div>
+          <div className="text-2xl font-bold text-zinc-100 mt-1.5 tabular-nums">{stats.total_checks > 0 ? formatMs(stats.avg_response_time_ms) : '-'}</div>
         </div>
         <div className="card p-5">
           <div className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">{t('detail.incidents')}</div>
@@ -416,7 +416,7 @@ export default function MonitorDetail() {
                     <div className={check.status === 'up' ? 'dot-up' : 'dot-down'} />
                     <span className="text-xs text-zinc-300 truncate tabular-nums">
                       {check.status === 'up'
-                        ? `${check.status_code} - ${formatMs(check.response_time_ms)}`
+                        ? [check.status_code, formatMs(check.response_time_ms)].filter(Boolean).join(' - ')
                         : check.error_message}
                     </span>
                   </div>

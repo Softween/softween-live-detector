@@ -89,7 +89,7 @@ packages/
 
 | Task | Schedule |
 | --- | --- |
-| Monitor pings (25/batch, round-robin) | Every 5 min |
+| Checks of the monitors whose interval (5 or 10 min) is over, the longest unchecked first, 25 a run | Every 5 min |
 | Status change detection → incidents | Every 5 min |
 | Check results → DB | Every 5 min |
 | Notifications (email/Telegram/webhook) | Every 5 min |
@@ -147,9 +147,11 @@ Email (Cloudflare Email Service), Telegram, Webhooks — with 15-min cooldown, s
 - Node >=20, pnpm v9
 - Worker unit tests: Node's built-in test runner with its TypeScript stripping, no extra deps (`pnpm --filter worker test`, `apps/worker/test/`, Node >=22.18); `deploy-worker.yml` runs them before deploy
 - No staging environment — main branch is production
-- D1 migrations must be applied manually (local and remote separately)
+- D1 migrations must be applied manually (local and remote separately). Remote: production's `d1_migrations` stops at 0004 although 0005-0007 are in, so `db:migrate:remote` would run those again; run the statements of a new file by themselves
 - Worker uses `wrangler.jsonc` (JSON with comments)
-- Cron batching via round-robin offsets in KV to stay within subrequest limits
+- A Worker keeps six requests waiting at a time: `cron/scheduled.ts` never asks more at once, a seventh would time out in the queue and read as an outage
+- Silence makes a site down only after a second look and only while two control addresses answer (`isOnline` in `ping.service.ts`); otherwise it is our own line
+- Türkiye sites go round robin through an offset in KV. Most refuse a checker in a data centre (4xx, 503, 52x): those answers are `unknown`, never `down`
 
 ## graphify
 

@@ -111,7 +111,8 @@
   "status": {
     "up": "Aktif",
     "down": "Down",
-    "unknown": "Bekliyor"
+    "unknown": "Bekliyor",
+    "unmeasured": "Ölçülemiyor"
   },
   "monitor": {
     "createTitle": "Yeni Monitör",
@@ -170,19 +171,14 @@
     "portPlaceholder": "ör. 443, 8080",
     "portHint": "TCP izleme için port numarası",
     "checkInterval": "Kontrol Aralığı",
-    "interval60": "1 dakika",
-    "interval120": "2 dakika",
     "interval300": "5 dakika",
     "interval600": "10 dakika",
     "checkIntervalHint": "Bu monitörün ne sıklıkla kontrol edileceği",
     "customHeaders": "Özel HTTP Başlıkları",
     "customHeadersPlaceholder": "{\"Authorization\": \"Bearer token\"}",
     "customHeadersHint": "JSON formatında özel HTTP başlıkları",
-    "checkRegions": "Kontrol Bölgesi",
-    "regionAuto": "Otomatik",
-    "regionUs": "ABD",
-    "regionEu": "Avrupa",
-    "regionAsia": "Asya"
+    "tags": "Etiketler",
+    "portUnmeasurable": "Bu port buradan ölçülemiyor: adres Cloudflare arkasında ya da seçilen port 25. Bu, sunucunun kapalı olduğu anlamına gelmez. Cloudflare arkasındaki adreslerde 80 ve 443 ölçülür."
   },
   "detail": {
     "uptime": "Uptime",
@@ -206,7 +202,7 @@
     "badge": "Rozet Ekle",
     "exportData": "Veri Dışa Aktar",
     "exportDesc": "Kontrol geçmişini CSV veya JSON olarak indirin",
-    "checkIntervalDynamic": "Her {{seconds}} saniyede bir kontrol edilir",
+    "checkIntervalDynamic": "Her {{minutes}} dakikada bir kontrol edilir",
     "sslExpiry": "SSL Bitiş",
     "domainExpiry": "Domain Bitiş",
     "incidentTimeline": "Kesinti Zaman Çizelgesi",
@@ -224,7 +220,6 @@
     "slaMet": "SLA Karşılandı",
     "slaNotMet": "SLA Karşılanmadı",
     "slaMinutes": "dk",
-    "region": "Bölge",
     "unknown": "Bilinmiyor"
   },
   "time": {

@@ -29,7 +29,6 @@ export interface Monitor {
   monitor_type: 'http' | 'tcp' | 'dns' | 'ping';
   port: number | null;
   domain_expiry_at: string | null;
-  check_regions: string;
   group_id: string | null;
   group_name?: string;
   group_color?: string;
@@ -77,6 +76,9 @@ export interface Check {
   region: string | null;
   checked_at: string;
 }
+
+/** Answer of the manual ping. 'unknown': we cannot measure this port from our network. */
+export type PingAnswer = Omit<Check, 'status'> & { status: Monitor['current_status'] };
 
 export interface Incident {
   id: string;

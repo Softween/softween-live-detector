@@ -10,6 +10,7 @@ import {
 } from '../services/auth.service';
 import { createMonitor } from '../services/monitor.service';
 import { pingMonitor } from '../services/ping.service';
+import { recordChecks } from '../services/check.service';
 import { signJWT } from '../lib/jwt';
 import { sendEmail, buildPasswordResetEmailHtml, buildEmailVerificationHtml } from '../lib/resend';
 import { authMiddleware, setAuthCookie, clearAuthCookie } from '../middleware/auth';
@@ -60,32 +61,15 @@ auth.post('/register', async (c) => {
         } catch { /* verification email is best-effort */ }
 
         try {
-          // Create sample monitor
+          // Create sample monitor: an address of our own, others turn our checker away and the first screen is red
           const sample = await createMonitor(c.env, user.id, {
-            name: 'Tesla (Sample)',
-            url: 'https://www.tesla.com',
+            name: 'LiveDetector (Demo)',
+            url: 'https://livedetector.softween.com',
             method: 'GET',
             expected_status: 200,
             timeout_ms: 10000,
           });
-          const result = await pingMonitor({
-            id: sample.id,
-            url: sample.url,
-            method: sample.method,
-            expected_status: sample.expected_status,
-            timeout_ms: sample.timeout_ms,
-            current_status: sample.current_status,
-            check_keyword: sample.check_keyword,
-            custom_headers: sample.custom_headers,
-            monitor_type: sample.monitor_type,
-            port: sample.port,
-          });
-          await c.env.DB.prepare(
-            `INSERT INTO checks (id, monitor_id, status, status_code, response_time_ms, error_message) VALUES (?, ?, ?, ?, ?, ?)`,
-          ).bind(result.id, result.monitorId, result.status, result.statusCode, result.responseTime, result.error).run();
-          await c.env.DB.prepare(
-            "UPDATE monitors SET current_status = ?, last_checked_at = datetime('now'), updated_at = datetime('now') WHERE id = ?",
-          ).bind(result.status, result.monitorId).run();
+          await recordChecks(c.env, [await pingMonitor(sample)]);
         } catch { /* sample monitor is best-effort */ }
       })(),
     );

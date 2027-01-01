@@ -16,8 +16,6 @@ const TIMEOUT_OPTIONS = [
 ];
 
 const CHECK_INTERVAL_OPTIONS = [
-  { value: 60, key: 'interval60' },
-  { value: 120, key: 'interval120' },
   { value: 300, key: 'interval300' },
   { value: 600, key: 'interval600' },
 ];
@@ -35,7 +33,6 @@ export default function AddMonitor() {
   const [checkInterval, setCheckInterval] = useState(300);
   const [keyword, setKeyword] = useState('');
   const [customHeaders, setCustomHeaders] = useState('');
-  const [checkRegions, setCheckRegions] = useState('auto');
   const [groupId, setGroupId] = useState<string | null>(null);
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [error, setError] = useState('');
@@ -58,7 +55,6 @@ export default function AddMonitor() {
         port: monitorType === 'tcp' && port ? parseInt(port, 10) : undefined,
         check_interval_seconds: checkInterval,
         custom_headers: customHeaders || undefined,
-        check_regions: checkRegions,
         group_id: groupId,
         tag_ids: tagIds.length > 0 ? tagIds : undefined,
       } as any);
@@ -75,6 +71,8 @@ export default function AddMonitor() {
         toast.dismiss('first-ping');
         if (check.status === 'up') {
           toast.success(t('monitor.pingSuccess', { time: check.response_time_ms }));
+        } else if (check.status === 'unknown') {
+          toast(t('status.unmeasured'));
         } else {
           toast.error(t('monitor.pingFailed'));
         }
@@ -228,17 +226,6 @@ export default function AddMonitor() {
             <p className="text-xs text-zinc-600 mt-1.5">{t('monitor.customHeadersHint')}</p>
           </div>
         )}
-
-        {/* Check Regions */}
-        <div>
-          <label className="label">{t('monitor.checkRegions')}</label>
-          <select value={checkRegions} onChange={(e) => setCheckRegions(e.target.value)} className="input">
-            <option value="auto">{t('monitor.regionAuto')}</option>
-            <option value="us">{t('monitor.regionUs')}</option>
-            <option value="eu">{t('monitor.regionEu')}</option>
-            <option value="asia">{t('monitor.regionAsia')}</option>
-          </select>
-        </div>
 
         {/* Group & Tags */}
         <div className="border-t border-white/[0.06] pt-5 space-y-5">

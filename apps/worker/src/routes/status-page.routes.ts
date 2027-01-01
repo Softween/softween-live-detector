@@ -202,11 +202,11 @@ statusPage.get('/badge/:monitorId', async (c) => {
 
   const uptime = statsResult && statsResult.total > 0
     ? Math.round((statsResult.up_count / statsResult.total) * 10000) / 100
-    : 100;
+    : null;
 
-  const color = uptime >= 99 ? '#22c55e' : uptime >= 95 ? '#eab308' : '#ef4444';
+  const color = uptime === null ? '#9f9f9f' : uptime >= 99 ? '#22c55e' : uptime >= 95 ? '#eab308' : '#ef4444';
   const label = 'uptime';
-  const value = `${uptime}%`;
+  const value = uptime === null ? 'n/a' : `${uptime}%`;
   const labelWidth = 50;
   const valueWidth = 54;
   const totalWidth = labelWidth + valueWidth;

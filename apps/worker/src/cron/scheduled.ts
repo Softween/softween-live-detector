@@ -1,6 +1,9 @@
 import { CRON_BATCH_SIZE, TURKEY_BATCH_SIZE } from 'shared';
-import { pingMonitor, type PingResult } from '../services/ping.service';
-import { sendStatusNotification, sendSlowResponseNotification } from '../services/notification.service';
+import type { Monitor } from 'shared';
+import { pingMonitor, type MonitorRow } from '../services/ping.service';
+import { announceChanges, recordChecks } from '../services/check.service';
+import { isInMaintenanceWindow } from '../services/monitor.service';
+import { sendSlowResponseNotification } from '../services/notification.service';
 import { runCleanup } from '../services/cleanup.service';
 import { checkExpiredHeartbeats } from '../services/heartbeat.service';
 import { checkSSLExpiry } from '../services/ssl.service';
@@ -10,26 +13,37 @@ import { generateWeeklyBlogContent } from '../services/blog.service';
 import { generateAIBlogContent } from '../services/ai-blog.service';
 import type { Env } from '../env';
 
-interface MonitorRow {
-  id: string;
-  url: string;
-  method: string;
-  expected_status: number;
-  timeout_ms: number;
-  current_status: string;
-  check_keyword: string | null;
-  maintenance_start: string | null;
-  maintenance_end: string | null;
-  check_interval_seconds: number | null;
-  custom_headers: string | null;
-  monitor_type: string;
-  port: number | null;
+/** Six at a time: that is how many requests a Worker keeps waiting. A seventh would spend its time limit in the queue. */
+async function sixAtATime<T, R>(items: T[], run: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = [];
+  const queue = items.entries();
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (const [i, item] of queue) results[i] = await run(item);
+  }));
+  return results;
 }
 
-function isInMaintenance(monitor: MonitorRow): boolean {
-  if (!monitor.maintenance_start || !monitor.maintenance_end) return false;
-  const now = new Date();
-  return now >= new Date(monitor.maintenance_start) && now <= new Date(monitor.maintenance_end);
+/** Checks the monitors whose interval is over and tells their owners what changed. */
+async function checkMonitors(env: Env): Promise<{ checked: number; changed: number }> {
+  // Due is what would be late at the next run, in five minutes; one of them is slack for the clock
+  const due = await env.DB.prepare(
+    `SELECT id, url, method, expected_status, timeout_ms, check_keyword, maintenance_start, maintenance_end, custom_headers, monitor_type, port
+     FROM monitors
+     WHERE is_active = 1
+       AND (last_checked_at IS NULL OR last_checked_at <= datetime('now', (240 - check_interval_seconds) || ' seconds'))
+     ORDER BY last_checked_at`,
+  ).all<MonitorRow & Pick<Monitor, 'maintenance_start' | 'maintenance_end'>>();
+  const batch = due.results.filter((m) => !isInMaintenanceWindow(m)).slice(0, CRON_BATCH_SIZE);
+
+  const results = await sixAtATime(batch, (monitor) => pingMonitor(monitor, env.SRE_PROBE_HEADER_SECRET));
+  const changes = await recordChecks(env, results);
+  await announceChanges(env, changes);
+  await Promise.allSettled(
+    results
+      .filter((r) => r.status === 'up' && r.responseTime)
+      .map((r) => sendSlowResponseNotification(r.monitorId, r.responseTime!, env)),
+  );
+  return { checked: results.length, changed: changes.length };
 }
 
 export async function handleScheduled(
@@ -38,81 +52,16 @@ export async function handleScheduled(
 ): Promise<void> {
   const cronStart = Date.now();
 
-  // 1. Fetch all active monitors
-  const monitors = await env.DB.prepare(
-    'SELECT id, url, method, expected_status, timeout_ms, current_status, check_keyword, maintenance_start, maintenance_end, check_interval_seconds, custom_headers, monitor_type, port FROM monitors WHERE is_active = 1',
-  ).all<MonitorRow>();
+  // 1. Check the monitors that are due
+  const { checked, changed } = await checkMonitors(env);
 
-  if (!monitors.results || monitors.results.length === 0) return;
-
-  // Filter out monitors in maintenance window
-  const allMonitors = monitors.results.filter((m) => !isInMaintenance(m));
-
-  if (allMonitors.length === 0) return;
-
-  // 2. Round-robin batch to stay within subrequest limits
-  const offsetKey = 'cron:monitor_offset';
-  const currentOffset = parseInt((await env.KV.get(offsetKey)) || '0', 10);
-  const batch = allMonitors.slice(currentOffset, currentOffset + CRON_BATCH_SIZE);
-
-  // Update offset for next run
-  const nextOffset =
-    currentOffset + CRON_BATCH_SIZE >= allMonitors.length
-      ? 0
-      : currentOffset + CRON_BATCH_SIZE;
-  await env.KV.put(offsetKey, String(nextOffset));
-
-  if (batch.length === 0) return;
-
-  // 3. Ping all monitors in parallel
-  const results = await Promise.all(
-    batch.map((monitor) => pingMonitor(monitor, env.SRE_PROBE_HEADER_SECRET)),
-  );
-
-  // 4. Batch insert check results
-  const insertStatements = results.map((result) =>
-    env.DB.prepare(
-      `INSERT INTO checks (id, monitor_id, status, status_code, response_time_ms, error_message)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    ).bind(
-      result.id,
-      result.monitorId,
-      result.status,
-      result.statusCode,
-      result.responseTime,
-      result.error,
-    ),
-  );
-
-  // 5. Batch update monitor statuses
-  const updateStatements = results.map((result) =>
-    env.DB.prepare(
-      "UPDATE monitors SET current_status = ?, last_checked_at = datetime('now'), updated_at = datetime('now') WHERE id = ?",
-    ).bind(result.status, result.monitorId),
-  );
-
-  await env.DB.batch([...insertStatements, ...updateStatements]);
-
-  // 6. Handle status changes (incidents + notifications) — parallelized
-  const statusChanges = results.filter((r) => r.statusChanged);
-  await Promise.allSettled(
-    statusChanges.map((change) => handleStatusChange(change, env)),
-  );
-
-  // 7. Check for slow responses — parallelized
-  await Promise.allSettled(
-    results
-      .filter((r) => r.status === 'up' && r.responseTime)
-      .map((r) => sendSlowResponseNotification(r.monitorId, r.responseTime!, env)),
-  );
-
-  // 8. Run daily cleanup
+  // 2. Run daily cleanup
   await runCleanup(env);
 
-  // 9. Check expired heartbeat monitors
+  // 3. Check expired heartbeat monitors
   await checkExpiredHeartbeats(env);
 
-  // 10. Run SSL check once per day
+  // 4. Run SSL check once per day
   const lastSslCheck = await env.KV.get('cron:last_ssl_check');
   const today = new Date().toISOString().split('T')[0];
   if (lastSslCheck !== today) {
@@ -120,10 +69,10 @@ export async function handleScheduled(
     await env.KV.put('cron:last_ssl_check', today);
   }
 
-  // 11. Turkey site monitoring
+  // 5. Turkey site monitoring
   await handleTurkeyChecks(env);
 
-  // 12. Weekly template blog generation (runs on Saturdays around 03:00 UTC)
+  // 6. Weekly template blog generation (runs on Saturdays around 03:00 UTC)
   const now = new Date();
   const lastBlogGen = await env.KV.get('cron:last_blog_gen');
   const weekKey = `${now.getFullYear()}-W${Math.ceil((now.getTime() - new Date(now.getFullYear(), 0, 1).getTime()) / 604800000)}`;
@@ -132,7 +81,7 @@ export async function handleScheduled(
     await env.KV.put('cron:last_blog_gen', weekKey);
   }
 
-  // 13. AI-powered blog generation (runs on Sundays around 04:00 UTC)
+  // 7. AI-powered blog generation (runs on Sundays around 04:00 UTC)
   const lastAiBlogGen = await env.KV.get('cron:last_ai_blog_gen');
   if (lastAiBlogGen !== weekKey && now.getUTCDay() === 0 && now.getUTCHours() >= 4) {
     await generateAIBlogContent(env);
@@ -144,8 +93,8 @@ export async function handleScheduled(
   console.log(JSON.stringify({
     event: 'cron_complete',
     durationMs: cronDuration,
-    monitorsChecked: batch.length,
-    statusChanges: statusChanges.length,
+    monitorsChecked: checked,
+    statusChanges: changed,
   }));
 }
 

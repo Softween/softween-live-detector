@@ -17,11 +17,17 @@ const TIMEOUT_OPTIONS = [
 ];
 
 const CHECK_INTERVAL_OPTIONS = [
-  { value: 60, key: 'interval60' },
-  { value: 120, key: 'interval120' },
   { value: 300, key: 'interval300' },
   { value: 600, key: 'interval600' },
 ];
+
+// The date field speaks the clock of this browser, the server needs the moment itself
+const toMoment = (local: string) => (local ? new Date(local).toISOString() : null);
+const toLocalInput = (moment: string | null) => {
+  if (!moment) return '';
+  const date = new Date(moment);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
 
 export default function EditMonitor() {
   const { t } = useTranslation();
@@ -38,7 +44,6 @@ export default function EditMonitor() {
   const [checkInterval, setCheckInterval] = useState(300);
   const [keyword, setKeyword] = useState('');
   const [customHeaders, setCustomHeaders] = useState('');
-  const [checkRegions, setCheckRegions] = useState('auto');
   const [maintenanceStart, setMaintenanceStart] = useState('');
   const [maintenanceEnd, setMaintenanceEnd] = useState('');
   const [groupId, setGroupId] = useState<string | null>(null);
@@ -56,13 +61,12 @@ export default function EditMonitor() {
       setExpectedStatus(data.expected_status);
       setTimeout(data.timeout_ms);
       setKeyword(data.check_keyword || '');
-      setMaintenanceStart(data.maintenance_start || '');
-      setMaintenanceEnd(data.maintenance_end || '');
+      setMaintenanceStart(toLocalInput(data.maintenance_start));
+      setMaintenanceEnd(toLocalInput(data.maintenance_end));
       setMonitorType((data as any).monitor_type || 'http');
       setPort((data as any).port ? String((data as any).port) : '');
       setCheckInterval((data as any).check_interval_seconds || 300);
       setCustomHeaders((data as any).custom_headers || '');
-      setCheckRegions((data as any).check_regions || 'auto');
       setGroupId(data.group_id || null);
       setTagIds(data.tags?.map((t) => t.id) || []);
     }).catch(() => {
@@ -83,13 +87,12 @@ export default function EditMonitor() {
         expected_status: expectedStatus,
         timeout_ms: timeout,
         check_keyword: keyword || null,
-        maintenance_start: maintenanceStart || null,
-        maintenance_end: maintenanceEnd || null,
+        maintenance_start: toMoment(maintenanceStart),
+        maintenance_end: toMoment(maintenanceEnd),
         monitor_type: monitorType,
         port: monitorType === 'tcp' && port ? parseInt(port, 10) : undefined,
         check_interval_seconds: checkInterval,
         custom_headers: customHeaders || undefined,
-        check_regions: checkRegions,
         group_id: groupId,
       } as any);
       // Update tags separately
@@ -244,17 +247,6 @@ export default function EditMonitor() {
             <p className="text-xs text-zinc-600 mt-1.5">{t('monitor.customHeadersHint')}</p>
           </div>
         )}
-
-        {/* Check Regions */}
-        <div>
-          <label className="label">{t('monitor.checkRegions')}</label>
-          <select value={checkRegions} onChange={(e) => setCheckRegions(e.target.value)} className="input">
-            <option value="auto">{t('monitor.regionAuto')}</option>
-            <option value="us">{t('monitor.regionUs')}</option>
-            <option value="eu">{t('monitor.regionEu')}</option>
-            <option value="asia">{t('monitor.regionAsia')}</option>
-          </select>
-        </div>
 
         {/* Group & Tags */}
         <div className="border-t border-white/[0.06] pt-5 space-y-5">

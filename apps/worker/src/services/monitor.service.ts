@@ -1,4 +1,4 @@
-import { MAX_MONITORS_PER_USER } from 'shared';
+import { DEFAULT_CHECK_INTERVAL_SECONDS, MAX_MONITORS_PER_USER } from 'shared';
 import type { Monitor, Tag } from 'shared';
 import type { Env } from '../env';
 
@@ -65,7 +65,6 @@ export async function createMonitor(
     custom_headers?: string;
     monitor_type?: string;
     port?: number | null;
-    check_regions?: string;
     group_id?: string | null;
     tag_ids?: string[];
   },
@@ -85,8 +84,8 @@ export async function createMonitor(
   const keyword = data.check_keyword || null;
 
   await env.DB.prepare(
-    `INSERT INTO monitors (id, user_id, name, url, method, expected_status, timeout_ms, check_keyword, check_interval_seconds, custom_headers, monitor_type, port, check_regions, group_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO monitors (id, user_id, name, url, method, expected_status, timeout_ms, check_keyword, check_interval_seconds, custom_headers, monitor_type, port, group_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       id,
@@ -97,11 +96,10 @@ export async function createMonitor(
       data.expected_status,
       data.timeout_ms,
       keyword,
-      data.check_interval_seconds || 60,
+      data.check_interval_seconds || DEFAULT_CHECK_INTERVAL_SECONDS,
       data.custom_headers || null,
       data.monitor_type || 'http',
       data.port || null,
-      data.check_regions || null,
       data.group_id || null,
     )
     .run();
@@ -132,7 +130,6 @@ export async function updateMonitor(
     custom_headers: string | null;
     monitor_type: string;
     port: number | null;
-    check_regions: string | null;
     group_id: string | null;
   }>,
 ): Promise<Monitor | null> {
@@ -190,10 +187,6 @@ export async function updateMonitor(
     fields.push('port = ?');
     values.push(data.port);
   }
-  if (data.check_regions !== undefined) {
-    fields.push('check_regions = ?');
-    values.push(data.check_regions || null);
-  }
   if (data.group_id !== undefined) {
     fields.push('group_id = ?');
     values.push(data.group_id || null);
@@ -245,7 +238,7 @@ export async function toggleMonitor(
   return getMonitor(env, monitorId, userId);
 }
 
-export function isInMaintenanceWindow(monitor: Monitor): boolean {
+export function isInMaintenanceWindow(monitor: Pick<Monitor, 'maintenance_start' | 'maintenance_end'>): boolean {
   if (!monitor.maintenance_start || !monitor.maintenance_end) return false;
   const now = new Date();
   const start = new Date(monitor.maintenance_start);

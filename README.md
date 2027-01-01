@@ -50,8 +50,8 @@ pnpm db:migrate:remote     # Apply to production D1
 ## Features
 
 - **Monitor types**: HTTP (all methods), TCP, DNS, PING — with custom headers, keyword validation, configurable timeouts, expected status codes, maintenance windows.
-- **Notification channels**: Email (Cloudflare Email Service), Telegram, Webhooks — with 15-minute cooldown, slow response detection, weekly reports.
-- **Scheduled tasks**: monitor pings (25/batch, round-robin, every 5 min), Turkey site monitoring (15/batch, every 5 min), status-change → incident detection, SSL expiry checks (daily), AI blog generation (Sunday 04:00 UTC).
+- **Notification channels**: Email (Cloudflare Email Service), Telegram, Webhooks — with 15-minute cooldown, slow response detection.
+- **Scheduled tasks**: checks of the monitors that are due (25/batch, every 5 min), Turkey site monitoring (15/batch, every 5 min), status-change → incident detection, SSL expiry checks (daily), AI blog generation (Sunday 04:00 UTC).
 - **Public dashboards**: per-monitor status pages, Turkey internet infrastructure dashboard, heartbeats.
 
 ## CI/CD

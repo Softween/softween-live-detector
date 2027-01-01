@@ -145,7 +145,7 @@ export default function Dashboard() {
           </div>
         </div>
         <div className="flex items-center gap-3 flex-shrink-0 ml-3">
-          <StatusBadge status={monitor.current_status} />
+          <StatusBadge status={monitor.current_status === 'unknown' && monitor.last_checked_at ? 'unmeasured' : monitor.current_status} />
           {monitor.last_checked_at && (
             <span className="text-[11px] text-zinc-600 hidden sm:inline tabular-nums">
               {new Date(monitor.last_checked_at + 'Z').toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}

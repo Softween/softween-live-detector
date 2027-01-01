@@ -111,7 +111,8 @@
   "status": {
     "up": "Up",
     "down": "Down",
-    "unknown": "Pending"
+    "unknown": "Pending",
+    "unmeasured": "Cannot be measured"
   },
   "monitor": {
     "createTitle": "New Monitor",
@@ -170,19 +171,14 @@
     "portPlaceholder": "e.g. 443, 8080",
     "portHint": "Port number for TCP monitoring",
     "checkInterval": "Check Interval",
-    "interval60": "1 minute",
-    "interval120": "2 minutes",
     "interval300": "5 minutes",
     "interval600": "10 minutes",
     "checkIntervalHint": "How often to check this monitor",
     "customHeaders": "Custom Headers",
     "customHeadersPlaceholder": "{\"Authorization\": \"Bearer token\"}",
     "customHeadersHint": "Custom HTTP headers in JSON format",
-    "checkRegions": "Check Region",
-    "regionAuto": "Auto",
-    "regionUs": "US",
-    "regionEu": "EU",
-    "regionAsia": "Asia"
+    "tags": "Tags",
+    "portUnmeasurable": "This port cannot be measured from here: the address is behind Cloudflare, or the port is 25. That does not mean that the server is down. Behind Cloudflare, ports 80 and 443 can be measured."
   },
   "detail": {
     "uptime": "Uptime",
@@ -206,7 +202,7 @@
     "badge": "Embed Badge",
     "exportData": "Export Data",
     "exportDesc": "Download check history as CSV or JSON",
-    "checkIntervalDynamic": "Checked every {{seconds}}s",
+    "checkIntervalDynamic": "Checked every {{minutes}} minutes",
     "sslExpiry": "SSL Expires",
     "domainExpiry": "Domain Expires",
     "incidentTimeline": "Incident Timeline",
@@ -224,7 +220,6 @@
     "slaMet": "SLA Met",
     "slaNotMet": "SLA Not Met",
     "slaMinutes": "min",
-    "region": "Region",
     "unknown": "Unknown"
   },
   "time": {
