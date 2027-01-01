@@ -22,7 +22,7 @@
     "heartbeats": "Heartbeats",
     "settings": "Settings",
     "logout": "Logout",
-    "turkey": "T\u00fcrkiye",
+    "turkey": "Türkiye",
     "menu": "Menu"
   },
   "landing": {
@@ -106,7 +106,10 @@
     "up": "Up",
     "down": "Down",
     "unknown": "Pending",
-    "totalMonitors": "Total"
+    "totalMonitors": "Total",
+    "viewGrouped": "Grouped view",
+    "viewFlat": "Flat list",
+    "sortByGroup": "By Group"
   },
   "status": {
     "up": "Up",
@@ -412,5 +415,50 @@
     "noPosts": "No blog posts yet",
     "backToBlog": "Back to Blog",
     "views": "views"
+  },
+  "groups": {
+    "title": "Groups",
+    "group": "Group",
+    "none": "No group",
+    "new": "New Group",
+    "name": "Group Name",
+    "namePlaceholder": "API Services",
+    "description": "Description (optional)",
+    "descriptionPlaceholder": "Backend API endpoints",
+    "color": "Color",
+    "create": "Create",
+    "update": "Update",
+    "empty": "You have no groups yet",
+    "emptyDesc": "Create groups to organize your monitors",
+    "created": "Group created",
+    "updated": "Group updated",
+    "deleted": "Group deleted",
+    "loadError": "Groups could not be loaded",
+    "deleteError": "The group could not be deleted",
+    "confirmDelete": "Delete this group? Its monitors stay, without a group."
+  },
+  "bulk": {
+    "short": "Bulk Add",
+    "title": "Add Monitors in Bulk",
+    "used": "in use",
+    "tabUrls": "Paste URLs",
+    "urlList": "URL list (one URL per line)",
+    "detected": "URLs detected: {{count}}, room for {{max}}",
+    "scan": "Scan Sitemap",
+    "scanning": "Scanning...",
+    "found": "URLs found: {{count}}",
+    "selected": "URLs found: {{count}}, selected: {{selected}}",
+    "selectAll": "Select all",
+    "clear": "Clear",
+    "paths": "Endpoint paths",
+    "addPath": "Add path",
+    "preview": "Preview:",
+    "more": "... +{{count}} more",
+    "submit": "Create Monitors",
+    "importing": "Importing...",
+    "created": "Monitors created: {{count}}",
+    "failed": "URLs that failed: {{count}}",
+    "importError": "Import failed",
+    "sitemapError": "The sitemap could not be loaded"
   }
 }

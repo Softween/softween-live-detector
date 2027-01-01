@@ -6,6 +6,7 @@ export default function LanguageSwitcher() {
 
   function toggle() {
     const next = current === 'tr' ? 'en' : 'tr';
+    localStorage.setItem('lang', next); // i18n/index.ts starts with it
     i18n.changeLanguage(next);
   }
 

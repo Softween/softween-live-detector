@@ -9,7 +9,7 @@ import { useSEO } from '../hooks/useSEO';
 
 export default function ManageGroups() {
   const { t } = useTranslation();
-  useSEO({ title: 'Gruplar', noindex: true });
+  useSEO({ title: t('groups.title'), noindex: true });
   const [groups, setGroups] = useState<MonitorGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -28,7 +28,7 @@ export default function ManageGroups() {
       const data = await api.groups.list();
       setGroups(data);
     } catch {
-      toast.error('Gruplar yüklenemedi');
+      toast.error(t('groups.loadError'));
     } finally {
       setLoading(false);
     }
@@ -57,15 +57,15 @@ export default function ManageGroups() {
     try {
       if (editingId) {
         await api.groups.update(editingId, { name, description: description || null, color });
-        toast.success('Grup güncellendi');
+        toast.success(t('groups.updated'));
       } else {
         await api.groups.create({ name, description: description || undefined, color });
-        toast.success('Grup oluşturuldu');
+        toast.success(t('groups.created'));
       }
       resetForm();
       loadGroups();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Hata oluştu';
+      const msg = err instanceof Error ? err.message : t('common.error');
       toast.error(msg);
     } finally {
       setSaving(false);
@@ -73,13 +73,13 @@ export default function ManageGroups() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('Bu grubu silmek istediğinize emin misiniz? Monitörler grupsuz kalacak.')) return;
+    if (!confirm(t('groups.confirmDelete'))) return;
     try {
       await api.groups.delete(id);
-      toast.success('Grup silindi');
+      toast.success(t('groups.deleted'));
       loadGroups();
     } catch {
-      toast.error('Grup silinemedi');
+      toast.error(t('groups.deleteError'));
     }
   }
 
@@ -94,13 +94,13 @@ export default function ManageGroups() {
   return (
     <div className="max-w-lg">
       <div className="flex items-center justify-between mb-8">
-        <h1 className="text-xl font-bold tracking-tight text-zinc-100">Gruplar</h1>
+        <h1 className="text-xl font-bold tracking-tight text-zinc-100">{t('groups.title')}</h1>
         {!showForm && (
           <button onClick={() => setShowForm(true)} className="btn-primary text-xs">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
-            Yeni Grup
+            {t('groups.new')}
           </button>
         )}
       </div>
@@ -108,30 +108,30 @@ export default function ManageGroups() {
       {showForm && (
         <form onSubmit={handleSubmit} className="card p-5 mb-6 space-y-4">
           <div>
-            <label className="label">Grup Adı</label>
+            <label className="label">{t('groups.name')}</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="API Servisleri"
+              placeholder={t('groups.namePlaceholder')}
               required
               maxLength={100}
               className="input"
             />
           </div>
           <div>
-            <label className="label">Açıklama (opsiyonel)</label>
+            <label className="label">{t('groups.description')}</label>
             <input
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Backend API endpointleri"
+              placeholder={t('groups.descriptionPlaceholder')}
               maxLength={500}
               className="input"
             />
           </div>
           <div>
-            <label className="label">Renk</label>
+            <label className="label">{t('groups.color')}</label>
             <div className="flex gap-2">
               {GROUP_COLORS.map((c) => (
                 <button
@@ -150,10 +150,10 @@ export default function ManageGroups() {
           </div>
           <div className="flex gap-3 pt-1">
             <button type="submit" disabled={saving} className="btn-primary text-xs">
-              {saving ? 'Kaydediliyor...' : editingId ? 'Güncelle' : 'Oluştur'}
+              {saving ? t('common.saving') : editingId ? t('groups.update') : t('groups.create')}
             </button>
             <button type="button" onClick={resetForm} className="btn-secondary text-xs">
-              İptal
+              {t('common.cancel')}
             </button>
           </div>
         </form>
@@ -161,8 +161,8 @@ export default function ManageGroups() {
 
       {groups.length === 0 && !showForm ? (
         <div className="card text-center py-16">
-          <p className="text-sm text-zinc-400">Henüz grup oluşturmadınız</p>
-          <p className="text-xs text-zinc-600 mt-1.5">Monitörlerinizi organize etmek için gruplar oluşturun</p>
+          <p className="text-sm text-zinc-400">{t('groups.empty')}</p>
+          <p className="text-xs text-zinc-600 mt-1.5">{t('groups.emptyDesc')}</p>
         </div>
       ) : (
         <div className="space-y-1.5">

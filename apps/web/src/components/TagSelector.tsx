@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Tag } from 'shared';
 import { api } from '../api/client';
 
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export default function TagSelector({ value, onChange }: Props) {
+  const { t } = useTranslation();
   const [tags, setTags] = useState<Tag[]>([]);
 
   useEffect(() => {
@@ -26,7 +28,7 @@ export default function TagSelector({ value, onChange }: Props) {
 
   return (
     <div>
-      <label className="label">Etiketler</label>
+      <label className="label">{t('monitor.tags')}</label>
       <div className="flex flex-wrap gap-1.5">
         {tags.map((tag) => {
           const selected = value.includes(tag.id);

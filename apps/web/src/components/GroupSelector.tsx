@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { MonitorGroup } from 'shared';
 import { api } from '../api/client';
 
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export default function GroupSelector({ value, onChange }: Props) {
+  const { t } = useTranslation();
   const [groups, setGroups] = useState<MonitorGroup[]>([]);
 
   useEffect(() => {
@@ -16,13 +18,13 @@ export default function GroupSelector({ value, onChange }: Props) {
 
   return (
     <div>
-      <label className="label">Grup</label>
+      <label className="label">{t('groups.group')}</label>
       <select
         value={value || ''}
         onChange={(e) => onChange(e.target.value || null)}
         className="input"
       >
-        <option value="">Grupsuz</option>
+        <option value="">{t('groups.none')}</option>
         {groups.map((g) => (
           <option key={g.id} value={g.id}>
             {g.name}

@@ -108,7 +108,7 @@ export default function StatusPage() {
               {data.groups.length > 1 && (
                 <div className="flex items-center gap-2 mb-3">
                   <div className="w-2 h-2 rounded-full" style={{ backgroundColor: group.color }} />
-                  <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">{group.name}</span>
+                  <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">{group.id ? group.name : t('groups.none')}</span>
                 </div>
               )}
 

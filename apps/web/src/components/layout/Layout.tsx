@@ -64,7 +64,7 @@ export default function Layout() {
                     : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >
-                Gruplar
+                {t('groups.title')}
               </Link>
               <Link
                 to="/heartbeats"
@@ -151,7 +151,7 @@ export default function Layout() {
                   isActive('/groups') ? 'text-zinc-100 bg-white/[0.04]' : 'text-zinc-400'
                 }`}
               >
-                Gruplar
+                {t('groups.title')}
               </Link>
               <Link
                 to="/heartbeats"

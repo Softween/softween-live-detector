@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { api } from '../api/client';
 import GroupSelector from '../components/GroupSelector';
@@ -9,7 +10,8 @@ import { useSEO } from '../hooks/useSEO';
 type Tab = 'urls' | 'sitemap' | 'pathbuilder';
 
 export default function BulkImport() {
-  useSEO({ title: 'Toplu Ekle', noindex: true });
+  const { t } = useTranslation();
+  useSEO({ title: t('bulk.short'), noindex: true });
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>('urls');
   const [loading, setLoading] = useState(false);
@@ -52,13 +54,13 @@ export default function BulkImport() {
         check_interval_seconds: checkInterval,
         timeout_ms: timeoutMs,
       });
-      toast.success(`${result.created} monitör oluşturuldu`);
+      toast.success(t('bulk.created', { count: result.created }));
       if (result.failed.length > 0) {
-        toast.error(`${result.failed.length} URL başarısız`);
+        toast.error(t('bulk.failed', { count: result.failed.length }));
       }
       navigate('/dashboard');
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'İçe aktarma başarısız');
+      toast.error(err instanceof Error ? err.message : t('bulk.importError'));
     } finally {
       setLoading(false);
     }
@@ -71,9 +73,9 @@ export default function BulkImport() {
       const result = await api.bulk.fetchSitemap(sitemapDomain);
       setSitemapUrls(result.urls);
       setSelectedSitemapUrls(new Set(result.urls.slice(0, capacity.remaining)));
-      toast.success(`${result.total} URL bulundu`);
+      toast.success(t('bulk.found', { count: result.total }));
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Sitemap alınamadı');
+      toast.error(err instanceof Error ? err.message : t('bulk.sitemapError'));
     } finally {
       setSitemapLoading(false);
     }
@@ -91,10 +93,10 @@ export default function BulkImport() {
         check_interval_seconds: checkInterval,
         timeout_ms: timeoutMs,
       });
-      toast.success(`${result.created} monitör oluşturuldu`);
+      toast.success(t('bulk.created', { count: result.created }));
       navigate('/dashboard');
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'İçe aktarma başarısız');
+      toast.error(err instanceof Error ? err.message : t('bulk.importError'));
     } finally {
       setLoading(false);
     }
@@ -113,10 +115,10 @@ export default function BulkImport() {
         check_interval_seconds: checkInterval,
         timeout_ms: timeoutMs,
       });
-      toast.success(`${result.created} monitör oluşturuldu`);
+      toast.success(t('bulk.created', { count: result.created }));
       navigate('/dashboard');
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'İçe aktarma başarısız');
+      toast.error(err instanceof Error ? err.message : t('bulk.importError'));
     } finally {
       setLoading(false);
     }
@@ -135,29 +137,29 @@ export default function BulkImport() {
   return (
     <div className="max-w-2xl">
       <div className="flex items-center justify-between mb-8">
-        <h1 className="text-xl font-bold tracking-tight text-zinc-100">Toplu Monitör Ekle</h1>
+        <h1 className="text-xl font-bold tracking-tight text-zinc-100">{t('bulk.title')}</h1>
         <div className="text-xs text-zinc-500">
-          <span className="text-zinc-300 font-medium">{capacity.max - capacity.remaining}</span>/{capacity.max} kullanımda
+          <span className="text-zinc-300 font-medium">{capacity.max - capacity.remaining}</span>/{capacity.max} {t('bulk.used')}
         </div>
       </div>
 
       {/* Tab navigation */}
       <div className="flex rounded-lg border border-white/[0.06] bg-white/[0.02] p-0.5 mb-6">
         {([
-          { key: 'urls', label: 'URL Yapıştır' },
-          { key: 'sitemap', label: 'Sitemap Tara' },
+          { key: 'urls', label: t('bulk.tabUrls') },
+          { key: 'sitemap', label: t('bulk.scan') },
           { key: 'pathbuilder', label: 'Endpoint Builder' },
-        ] as const).map((t) => (
+        ] as const).map(({ key, label }) => (
           <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
+            key={key}
+            onClick={() => setTab(key)}
             className={`flex-1 px-3 py-2 text-xs font-medium rounded-md transition-all duration-150 ${
-              tab === t.key
+              tab === key
                 ? 'bg-white text-zinc-900 shadow-sm'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            {t.label}
+            {label}
           </button>
         ))}
       </div>
@@ -166,7 +168,7 @@ export default function BulkImport() {
       {tab === 'urls' && (
         <div className="space-y-5">
           <div>
-            <label className="label">URL Listesi (her satıra bir URL)</label>
+            <label className="label">{t('bulk.urlList')}</label>
             <textarea
               value={urlText}
               onChange={(e) => setUrlText(e.target.value)}
@@ -175,7 +177,7 @@ export default function BulkImport() {
               className="input resize-none font-mono text-xs"
             />
             <p className="text-xs text-zinc-600 mt-1.5">
-              {parsedUrls.length} URL algılandı — max {capacity.remaining} eklenebilir
+              {t('bulk.detected', { count: parsedUrls.length, max: capacity.remaining })}
             </p>
           </div>
         </div>
@@ -201,26 +203,26 @@ export default function BulkImport() {
                 disabled={sitemapLoading || !sitemapDomain}
                 className="btn-primary text-xs"
               >
-                {sitemapLoading ? 'Taranıyor...' : 'Sitemap Tara'}
+                {sitemapLoading ? t('bulk.scanning') : t('bulk.scan')}
               </button>
             </div>
           </div>
           {sitemapUrls.length > 0 && (
             <div>
               <div className="flex items-center justify-between mb-2">
-                <p className="text-xs text-zinc-400">{sitemapUrls.length} URL bulundu — {selectedSitemapUrls.size} seçili</p>
+                <p className="text-xs text-zinc-400">{t('bulk.selected', { count: sitemapUrls.length, selected: selectedSitemapUrls.size })}</p>
                 <div className="flex gap-2">
                   <button
                     onClick={() => setSelectedSitemapUrls(new Set(sitemapUrls.slice(0, capacity.remaining)))}
                     className="text-[10px] text-violet-400 hover:text-violet-300"
                   >
-                    Tümünü seç
+                    {t('bulk.selectAll')}
                   </button>
                   <button
                     onClick={() => setSelectedSitemapUrls(new Set())}
                     className="text-[10px] text-zinc-500 hover:text-zinc-400"
                   >
-                    Temizle
+                    {t('bulk.clear')}
                   </button>
                 </div>
               </div>
@@ -256,7 +258,7 @@ export default function BulkImport() {
             />
           </div>
           <div>
-            <label className="label">Endpoint Path'leri</label>
+            <label className="label">{t('bulk.paths')}</label>
             <div className="space-y-2">
               {paths.map((path, i) => (
                 <div key={i} className="flex gap-2">
@@ -289,17 +291,17 @@ export default function BulkImport() {
                 onClick={() => setPaths([...paths, ''])}
                 className="text-xs text-violet-400 hover:text-violet-300 mt-2"
               >
-                + Path Ekle
+                + {t('bulk.addPath')}
               </button>
             )}
           </div>
           {baseDomain && (
             <div className="text-xs text-zinc-600">
-              <p className="font-medium text-zinc-500 mb-1">Önizleme:</p>
+              <p className="font-medium text-zinc-500 mb-1">{t('bulk.preview')}</p>
               {paths.filter((p) => p.trim()).slice(0, 3).map((p, i) => (
                 <p key={i} className="truncate">{baseDomain.replace(/\/$/, '')}{p.startsWith('/') ? p : `/${p}`}</p>
               ))}
-              {paths.filter((p) => p.trim()).length > 3 && <p>... +{paths.filter((p) => p.trim()).length - 3} daha</p>}
+              {paths.filter((p) => p.trim()).length > 3 && <p>{t('bulk.more', { count: paths.filter((p) => p.trim()).length - 3 })}</p>}
             </div>
           )}
         </div>
@@ -309,21 +311,19 @@ export default function BulkImport() {
       <div className="border-t border-white/[0.06] mt-6 pt-6 space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="label">Kontrol Aralığı</label>
+            <label className="label">{t('monitor.checkInterval')}</label>
             <select value={checkInterval} onChange={(e) => setCheckInterval(Number(e.target.value))} className="input">
-              <option value={60}>1 dakika</option>
-              <option value={120}>2 dakika</option>
-              <option value={300}>5 dakika</option>
-              <option value={600}>10 dakika</option>
+              <option value={300}>{t('monitor.interval300')}</option>
+              <option value={600}>{t('monitor.interval600')}</option>
             </select>
           </div>
           <div>
-            <label className="label">Timeout</label>
+            <label className="label">{t('monitor.timeout')}</label>
             <select value={timeoutMs} onChange={(e) => setTimeoutMs(Number(e.target.value))} className="input">
-              <option value={3000}>3 saniye</option>
-              <option value={5000}>5 saniye</option>
-              <option value={10000}>10 saniye</option>
-              <option value={30000}>30 saniye</option>
+              <option value={3000}>{t('monitor.timeout3')}</option>
+              <option value={5000}>{t('monitor.timeout5')}</option>
+              <option value={10000}>{t('monitor.timeout10')}</option>
+              <option value={30000}>{t('monitor.timeout30')}</option>
             </select>
           </div>
         </div>
@@ -344,10 +344,10 @@ export default function BulkImport() {
           disabled={loading}
           className="btn-primary"
         >
-          {loading ? 'İçe aktarılıyor...' : 'Monitörleri Oluştur'}
+          {loading ? t('bulk.importing') : t('bulk.submit')}
         </button>
         <button onClick={() => navigate('/dashboard')} className="btn-secondary">
-          İptal
+          {t('common.cancel')}
         </button>
       </div>
     </div>

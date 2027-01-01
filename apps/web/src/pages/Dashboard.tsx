@@ -93,7 +93,7 @@ export default function Dashboard() {
       const key = m.group_id || null;
       if (!groups.has(key)) {
         groups.set(key, {
-          name: m.group_name || 'Grupsuz',
+          name: m.group_name || t('groups.none'),
           color: m.group_color || '#71717a',
           monitors: [],
         });
@@ -110,7 +110,7 @@ export default function Dashboard() {
     });
 
     return entries;
-  }, [filtered, viewMode]);
+  }, [filtered, viewMode, t]);
 
   const upCount = monitors.filter((m) => m.current_status === 'up').length;
   const downCount = monitors.filter((m) => m.current_status === 'down').length;
@@ -190,7 +190,7 @@ export default function Dashboard() {
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
             </svg>
-            Toplu Ekle
+            {t('bulk.short')}
           </Link>
           <Link to="/monitors/new" className="btn-primary text-xs">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -252,7 +252,7 @@ export default function Dashboard() {
           <button
             onClick={() => setViewMode('grouped')}
             className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-all ${viewMode === 'grouped' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-400 hover:text-zinc-200'}`}
-            title="Gruplu görünüm"
+            title={t('dashboard.viewGrouped')}
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 7.125C2.25 6.504 2.754 6 3.375 6h6c.621 0 1.125.504 1.125 1.125v3.75c0 .621-.504 1.125-1.125 1.125h-6a1.125 1.125 0 01-1.125-1.125v-3.75zM14.25 8.625c0-.621.504-1.125 1.125-1.125h5.25c.621 0 1.125.504 1.125 1.125v8.25c0 .621-.504 1.125-1.125 1.125h-5.25a1.125 1.125 0 01-1.125-1.125v-8.25zM3.75 16.125c0-.621.504-1.125 1.125-1.125h5.25c.621 0 1.125.504 1.125 1.125v2.25c0 .621-.504 1.125-1.125 1.125h-5.25a1.125 1.125 0 01-1.125-1.125v-2.25z" />
@@ -261,7 +261,7 @@ export default function Dashboard() {
           <button
             onClick={() => setViewMode('flat')}
             className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-all ${viewMode === 'flat' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-400 hover:text-zinc-200'}`}
-            title="Düz liste"
+            title={t('dashboard.viewFlat')}
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" />
@@ -272,7 +272,7 @@ export default function Dashboard() {
           <option value="name">{t('dashboard.sortByName')}</option>
           <option value="status">{t('dashboard.sortByStatus')}</option>
           <option value="last_checked">{t('dashboard.sortByLastCheck')}</option>
-          <option value="group">Gruba Göre</option>
+          <option value="group">{t('dashboard.sortByGroup')}</option>
         </select>
       </div>
 
@@ -294,7 +294,7 @@ export default function Dashboard() {
                   {t('dashboard.addFirst')}
                 </Link>
                 <Link to="/monitors/bulk" className="btn-secondary text-xs inline-flex">
-                  Toplu Ekle
+                  {t('bulk.short')}
                 </Link>
               </div>
             </>
