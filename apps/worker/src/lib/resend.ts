@@ -60,6 +60,10 @@ export async function sendEmail(
   }
 }
 
+// The product keeps no time zone of an account and writes its mails in Turkish: Turkish time, and the mail says so
+const mailTime = () =>
+  `${new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'long', timeStyle: 'short' })} (Türkiye saati)`;
+
 export function buildDownEmailHtml(monitorName: string, monitorUrl: string, error: string): string {
   return String(html`
     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
@@ -68,7 +72,7 @@ export function buildDownEmailHtml(monitorName: string, monitorUrl: string, erro
       <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
         <tr><td style="padding: 8px; border: 1px solid #e5e7eb; font-weight: bold;">URL</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${monitorUrl}</td></tr>
         <tr><td style="padding: 8px; border: 1px solid #e5e7eb; font-weight: bold;">Hata</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${error}</td></tr>
-        <tr><td style="padding: 8px; border: 1px solid #e5e7eb; font-weight: bold;">Zaman</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${new Date().toISOString()}</td></tr>
+        <tr><td style="padding: 8px; border: 1px solid #e5e7eb; font-weight: bold;">Zaman</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${mailTime()}</td></tr>
       </table>
       <p style="color: #6b7280; font-size: 12px;">LiveDetector</p>
     </div>
@@ -82,7 +86,7 @@ export function buildUpEmailHtml(monitorName: string, monitorUrl: string): strin
       <p><strong>${monitorName}</strong> sitesi tekrar erişilebilir durumda.</p>
       <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
         <tr><td style="padding: 8px; border: 1px solid #e5e7eb; font-weight: bold;">URL</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${monitorUrl}</td></tr>
-        <tr><td style="padding: 8px; border: 1px solid #e5e7eb; font-weight: bold;">Zaman</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${new Date().toISOString()}</td></tr>
+        <tr><td style="padding: 8px; border: 1px solid #e5e7eb; font-weight: bold;">Zaman</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${mailTime()}</td></tr>
       </table>
       <p style="color: #6b7280; font-size: 12px;">LiveDetector</p>
     </div>
@@ -129,7 +133,7 @@ export function buildSlowResponseEmailHtml(monitorName: string, monitorUrl: stri
         <tr><td style="padding: 8px; border: 1px solid #e5e7eb; font-weight: bold;">URL</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${monitorUrl}</td></tr>
         <tr><td style="padding: 8px; border: 1px solid #e5e7eb; font-weight: bold;">Yanıt Süresi</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${responseTime}ms</td></tr>
         <tr><td style="padding: 8px; border: 1px solid #e5e7eb; font-weight: bold;">Eşik Değeri</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${threshold}ms</td></tr>
-        <tr><td style="padding: 8px; border: 1px solid #e5e7eb; font-weight: bold;">Zaman</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${new Date().toISOString()}</td></tr>
+        <tr><td style="padding: 8px; border: 1px solid #e5e7eb; font-weight: bold;">Zaman</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${mailTime()}</td></tr>
       </table>
       <p style="color: #6b7280; font-size: 12px;">LiveDetector</p>
     </div>
