@@ -269,7 +269,7 @@ export default function Settings() {
             </div>
             <button
               onClick={() => setEmailEnabled(!emailEnabled)}
-              className={`relative w-10 h-5 rounded-full transition-colors duration-150 ${emailEnabled ? 'bg-violet-600' : 'bg-zinc-700'}`}
+              className={`relative flex-shrink-0 w-10 h-5 rounded-full transition-colors duration-150 ${emailEnabled ? 'bg-violet-600' : 'bg-zinc-700'}`}
             >
               <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-transform duration-150 ${emailEnabled ? 'left-5' : 'left-0.5'}`} />
             </button>
@@ -295,7 +295,7 @@ export default function Settings() {
               </div>
               <button
                 onClick={() => setSlowEnabled(!slowEnabled)}
-                className={`relative w-10 h-5 rounded-full transition-colors duration-150 ${slowEnabled ? 'bg-violet-600' : 'bg-zinc-700'}`}
+                className={`relative flex-shrink-0 w-10 h-5 rounded-full transition-colors duration-150 ${slowEnabled ? 'bg-violet-600' : 'bg-zinc-700'}`}
               >
                 <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-transform duration-150 ${slowEnabled ? 'left-5' : 'left-0.5'}`} />
               </button>
@@ -329,7 +329,7 @@ export default function Settings() {
               </div>
               <button
                 onClick={() => setWebhookEnabled(!webhookEnabled)}
-                className={`relative w-10 h-5 rounded-full transition-colors duration-150 ${webhookEnabled ? 'bg-violet-600' : 'bg-zinc-700'}`}
+                className={`relative flex-shrink-0 w-10 h-5 rounded-full transition-colors duration-150 ${webhookEnabled ? 'bg-violet-600' : 'bg-zinc-700'}`}
               >
                 <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-transform duration-150 ${webhookEnabled ? 'left-5' : 'left-0.5'}`} />
               </button>
@@ -368,7 +368,7 @@ export default function Settings() {
               </div>
               <button
                 onClick={() => setTelegramEnabled(!telegramEnabled)}
-                className={`relative w-10 h-5 rounded-full transition-colors duration-150 ${telegramEnabled ? 'bg-violet-600' : 'bg-zinc-700'}`}
+                className={`relative flex-shrink-0 w-10 h-5 rounded-full transition-colors duration-150 ${telegramEnabled ? 'bg-violet-600' : 'bg-zinc-700'}`}
               >
                 <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-transform duration-150 ${telegramEnabled ? 'left-5' : 'left-0.5'}`} />
               </button>
@@ -454,7 +454,7 @@ export default function Settings() {
             </div>
             <button
               onClick={() => setSpPublic(!spPublic)}
-              className={`relative w-10 h-5 rounded-full transition-colors duration-150 ${spPublic ? 'bg-violet-600' : 'bg-zinc-700'}`}
+              className={`relative flex-shrink-0 w-10 h-5 rounded-full transition-colors duration-150 ${spPublic ? 'bg-violet-600' : 'bg-zinc-700'}`}
             >
               <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-transform duration-150 ${spPublic ? 'left-5' : 'left-0.5'}`} />
             </button>
