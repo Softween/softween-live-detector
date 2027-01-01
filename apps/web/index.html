@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="tr" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -37,7 +37,13 @@
       .spinner-initial{display:flex;align-items:center;justify-content:center;min-height:100vh}
       .spinner-initial::after{content:'';width:32px;height:32px;border:3px solid rgba(255,255,255,0.1);border-top-color:#8b5cf6;border-radius:50%;animation:spin .6s linear infinite}
       @keyframes spin{to{transform:rotate(360deg)}}
+      .no-first-screen #first-screen,html:not(.no-first-screen) #first-screen+.spinner-initial{display:none}
     </style>
+
+    <!-- The build writes the home page's first screen into this file (vite.config.ts), which answers every address: elsewhere, and for a reader who chose English, the spinner stands until the app has drawn -->
+    <script>
+      if (location.pathname !== '/' || localStorage.getItem('lang') === 'en') document.documentElement.classList.add('no-first-screen');
+    </script>
 
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -134,24 +140,7 @@
     </script>
   </head>
   <body class="bg-[#09090b] text-zinc-100 antialiased">
-    <!-- SEO: Noscript fallback content for crawlers -->
-    <noscript>
-      <div style="background:#09090b;color:#e4e4e7;font-family:Inter,sans-serif;padding:60px 20px;text-align:center">
-        <h1>LiveDetector - Free Uptime Monitoring</h1>
-        <p>Monitor your websites with 5-minute interval checks. Get instant email and webhook alerts when your sites go down.</p>
-        <h2>Features</h2>
-        <ul style="list-style:none;padding:0">
-          <li>5-Minute Interval Checks</li>
-          <li>Instant Email & Webhook Alerts</li>
-          <li>Public Status Pages</li>
-          <li>90-Day Uptime History</li>
-          <li>Embeddable Uptime Badges</li>
-          <li>Discord & Slack Integration</li>
-        </ul>
-        <p><a href="https://livedetector.softween.com/register" style="color:#8b5cf6">Get Started Free</a></p>
-      </div>
-    </noscript>
-    <div id="root"><div class="spinner-initial"></div></div>
+    <div id="root"><!--first-screen--><div class="spinner-initial"></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

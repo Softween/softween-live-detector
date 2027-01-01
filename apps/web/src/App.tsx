@@ -7,8 +7,8 @@ import NotFound from './components/ui/NotFound';
 import Spinner from './components/ui/Spinner';
 import VisitorFooter from './components/ui/VisitorFooter';
 import { ThemeProvider } from './context/ThemeContext';
+import Landing from './pages/Landing';
 
-const Landing = lazy(() => import('./pages/Landing'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
@@ -49,13 +49,19 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
   return user ? <Navigate to="/dashboard" /> : <>{children}</>;
 }
 
+// The home page is in the HTML already (vite.config.ts) and stays on the screen while we ask who is signed in
+function Home() {
+  const { user } = useAuth();
+  return user ? <Navigate to="/dashboard" /> : <Landing />;
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider>
         <Suspense fallback={<PageLoader />}>
           <Routes>
-            <Route path="/" element={<PublicRoute><Landing /></PublicRoute>} />
+            <Route path="/" element={<Home />} />
             <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
             <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
             <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
