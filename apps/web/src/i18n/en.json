@@ -285,8 +285,6 @@
     "telegramChatId": "Chat ID",
     "telegramChatIdPlaceholder": "-1001234567890",
     "telegramChatIdHint": "Your Telegram chat or group ID",
-    "weeklyReport": "Weekly Report",
-    "weeklyReportDesc": "Receive a weekly email summary of all monitors",
     "webhookTest": "Test",
     "webhookTestSuccess": "Webhook test successful!",
     "webhookTestFailed": "Webhook test failed"

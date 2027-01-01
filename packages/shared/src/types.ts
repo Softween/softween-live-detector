@@ -106,7 +106,6 @@ export interface NotificationSettings {
   telegram_bot_token: string | null;
   telegram_chat_id: string | null;
   telegram_enabled: number;
-  weekly_report_enabled: number;
 }
 
 export interface NotificationLog {
@@ -174,7 +173,6 @@ export interface StatusPagePublic {
   title: string;
   description: string | null;
   logo_url: string | null;
-  show_subscribe: number;
   overall_status: 'operational' | 'degraded' | 'major_outage' | 'maintenance';
   groups: {
     id: string | null;

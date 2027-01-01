@@ -20,7 +20,6 @@ export default function Settings() {
   const [telegramToken, setTelegramToken] = useState('');
   const [telegramChatId, setTelegramChatId] = useState('');
   const [telegramEnabled, setTelegramEnabled] = useState(false);
-  const [weeklyReportEnabled, setWeeklyReportEnabled] = useState(false);
   const [loading, setLoading] = useState(false);
   const [webhookTesting, setWebhookTesting] = useState(false);
 
@@ -59,7 +58,6 @@ export default function Settings() {
       setTelegramToken((settings as any).telegram_bot_token || '');
       setTelegramChatId((settings as any).telegram_chat_id || '');
       setTelegramEnabled((settings as any).telegram_enabled ?? false);
-      setWeeklyReportEnabled((settings as any).weekly_report_enabled ?? false);
     }).catch(() => {});
 
     api.monitors.list().then(setMonitors).catch(() => {});
@@ -89,7 +87,6 @@ export default function Settings() {
         telegram_bot_token: telegramToken || '',
         telegram_chat_id: telegramChatId || '',
         telegram_enabled: telegramEnabled,
-        weekly_report_enabled: weeklyReportEnabled,
       } as any);
       toast.success(t('settings.saveSuccess'));
     } catch {
@@ -400,22 +397,6 @@ export default function Settings() {
                 </div>
               </div>
             )}
-          </div>
-
-          {/* Weekly Report */}
-          <div className="border-t border-white/[0.06] pt-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-medium text-zinc-200">{t('settings.weeklyReport')}</div>
-                <div className="text-xs text-zinc-500 mt-0.5">{t('settings.weeklyReportDesc')}</div>
-              </div>
-              <button
-                onClick={() => setWeeklyReportEnabled(!weeklyReportEnabled)}
-                className={`relative w-10 h-5 rounded-full transition-colors duration-150 ${weeklyReportEnabled ? 'bg-violet-600' : 'bg-zinc-700'}`}
-              >
-                <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-transform duration-150 ${weeklyReportEnabled ? 'left-5' : 'left-0.5'}`} />
-              </button>
-            </div>
           </div>
 
           <button onClick={handleSave} disabled={loading} className="btn-primary">

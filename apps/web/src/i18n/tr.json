@@ -285,8 +285,6 @@
     "telegramChatId": "Chat ID",
     "telegramChatIdPlaceholder": "-1001234567890",
     "telegramChatIdHint": "Telegram sohbet veya grup ID'niz",
-    "weeklyReport": "Haftalık Rapor",
-    "weeklyReportDesc": "Tüm monitörlerin haftalık email özetini al",
     "webhookTest": "Test Et",
     "webhookTestSuccess": "Webhook testi başarılı!",
     "webhookTestFailed": "Webhook testi başarısız"

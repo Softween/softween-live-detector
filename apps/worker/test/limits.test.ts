@@ -260,14 +260,12 @@ describe('addresses', () => {
   it('are refused above 254 characters wherever a stranger can enter one', async () => {
     t.addUser('jane', true);
     t.sqlite.prepare("INSERT INTO teams (id, name, owner_id) VALUES ('team', 'Acme', 'jane')").run();
-    t.sqlite.prepare("INSERT INTO status_pages (id, user_id, slug, title, is_public) VALUES ('page', 'jane', 'acme', 'Acme', 1)").run();
     const longest = `${'a'.repeat(244)}@site.test`;
     const routes: [string, object][] = [
       ['/api/auth/register', { password: 'password1', name: 'N' }],
       ['/api/auth/login', { password: 'x' }],
       ['/api/auth/forgot-password', {}],
       ['/api/teams/invite', {}],
-      ['/api/status-page/s/acme/subscribe', {}],
     ];
     for (const [path, body] of routes) {
       assert.equal((await t.post(path, { ...body, email: `a${longest}` }, { userId: 'jane' })).status, 400, path);

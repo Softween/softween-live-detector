@@ -20,9 +20,6 @@ export default function StatusPage() {
   const [data, setData] = useState<StatusPagePublic | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [subscribeEmail, setSubscribeEmail] = useState('');
-  const [subscribing, setSubscribing] = useState(false);
-  const [subscribed, setSubscribed] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -31,20 +28,6 @@ export default function StatusPage() {
       .catch(() => setError(true))
       .finally(() => setLoading(false));
   }, [slug]);
-
-  async function handleSubscribe(e: React.FormEvent) {
-    e.preventDefault();
-    if (!slug || !subscribeEmail) return;
-    setSubscribing(true);
-    try {
-      await api.statusPage.subscribe(slug, subscribeEmail);
-      setSubscribed(true);
-    } catch {
-      // silent
-    } finally {
-      setSubscribing(false);
-    }
-  }
 
   // Hooks must run on every render, before any early return (React error #310).
   useSEO({
@@ -203,37 +186,6 @@ export default function StatusPage() {
                 </div>
               ))}
             </div>
-          </div>
-        )}
-
-        {/* Subscribe form */}
-        {data.show_subscribe === 1 && (
-          <div className="mt-12 card p-5">
-            <h3 className="text-sm font-semibold text-zinc-200 mb-1">
-              {isTr ? 'Güncellemelerden Haberdar Olun' : 'Subscribe to Updates'}
-            </h3>
-            <p className="text-xs text-zinc-500 mb-3">
-              {isTr ? 'Durum değişikliklerinde email alın' : 'Get notified when status changes'}
-            </p>
-            {subscribed ? (
-              <p className="text-sm text-emerald-400">
-                {isTr ? 'Abone oldunuz!' : 'Subscribed!'}
-              </p>
-            ) : (
-              <form onSubmit={handleSubscribe} className="flex gap-2">
-                <input
-                  type="email"
-                  value={subscribeEmail}
-                  onChange={(e) => setSubscribeEmail(e.target.value)}
-                  placeholder="email@example.com"
-                  required
-                  className="input flex-1 text-sm"
-                />
-                <button type="submit" disabled={subscribing} className="btn-primary text-xs whitespace-nowrap">
-                  {subscribing ? '...' : isTr ? 'Abone Ol' : 'Subscribe'}
-                </button>
-              </form>
-            )}
           </div>
         )}
 

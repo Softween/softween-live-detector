@@ -140,7 +140,6 @@ export const updateNotificationSettingsSchema = z.object({
   telegram_bot_token: z.string().max(200).optional().or(z.literal('')),
   telegram_chat_id: z.string().max(100).optional().or(z.literal('')),
   telegram_enabled: z.boolean().optional(),
-  weekly_report_enabled: z.boolean().optional(),
 });
 
 export const updateStatusPageSchema = z.object({
@@ -181,10 +180,6 @@ export const incidentUpdateSchema = z.object({
   message: z.string().min(1, 'Mesaj gerekli').max(2000),
 });
 
-export const subscribeStatusPageSchema = z.object({
-  email: emailSchema,
-});
-
 export const verify2FASchema = z.object({
   code: z.string().length(6, '6 haneli kod girin'),
 });
@@ -205,7 +200,6 @@ export type CreateApiKeyInput = z.infer<typeof createApiKeySchema>;
 export type CreateTeamInput = z.infer<typeof createTeamSchema>;
 export type InviteTeamMemberInput = z.infer<typeof inviteTeamMemberSchema>;
 export type IncidentUpdateInput = z.infer<typeof incidentUpdateSchema>;
-export type SubscribeStatusPageInput = z.infer<typeof subscribeStatusPageSchema>;
 export type Verify2FAInput = z.infer<typeof verify2FASchema>;
 export type CreateGroupInput = z.infer<typeof createGroupSchema>;
 export type UpdateGroupInput = z.infer<typeof updateGroupSchema>;

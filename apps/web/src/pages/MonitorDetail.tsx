@@ -4,7 +4,7 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'rec
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import type { Monitor, MonitorStats, Check, DailyUptime } from 'shared';
+import type { Monitor, MonitorStats, Check, DailyUptime, SLAReport } from 'shared';
 import { api } from '../api/client';
 import Modal from '../components/ui/Modal';
 import Spinner from '../components/ui/Spinner';
@@ -48,7 +48,7 @@ export default function MonitorDetail() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [dailyUptime, setDailyUptime] = useState<DailyUptime[]>([]);
   const [incidents, setIncidents] = useState<Incident[]>([]);
-  const [sla, setSla] = useState<any>(null);
+  const [sla, setSla] = useState<SLAReport | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -77,9 +77,7 @@ export default function MonitorDetail() {
         ?.then((data: Incident[]) => setIncidents(data))
         ?.catch(() => {});
 
-      (api as any).sla?.report?.(id)
-        ?.then((data: any) => setSla(data))
-        ?.catch(() => {});
+      api.sla.report(id).then(setSla).catch(() => {});
     } catch {
       toast.error(t('monitor.notFound'));
       navigate('/dashboard');
@@ -454,7 +452,7 @@ export default function MonitorDetail() {
       </div>
 
       {/* SLA Report */}
-      {sla && (
+      {sla && checks.length > 0 && (
         <div className="card p-5 mt-6">
           <h3 className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider mb-4">{t('detail.slaReport')}</h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -464,7 +462,7 @@ export default function MonitorDetail() {
             </div>
             <div>
               <div className="text-[10px] text-zinc-600 uppercase tracking-wider">{t('detail.slaDowntime')}</div>
-              <div className="text-lg font-bold text-red-400 mt-1 tabular-nums">{sla.downtime_minutes}{t('detail.slaMinutes')}</div>
+              <div className="text-lg font-bold text-red-400 mt-1 tabular-nums">{sla.total_downtime_minutes} {t('detail.slaMinutes')}</div>
             </div>
             <div>
               <div className="text-[10px] text-zinc-600 uppercase tracking-wider">{t('detail.slaAvgResponse')}</div>

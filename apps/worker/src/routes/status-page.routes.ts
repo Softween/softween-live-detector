@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { subscribeStatusPageSchema, updateStatusPageSchema } from 'shared';
+import { updateStatusPageSchema } from 'shared';
 import type { StatusPage, IncidentUpdate } from 'shared';
 import { authMiddleware } from '../middleware/auth';
 import type { Env } from '../env';
@@ -17,7 +17,7 @@ statusPage.get('/s/:slug', async (c) => {
 
   const page = await c.env.DB.prepare(
     'SELECT * FROM status_pages WHERE slug = ? AND is_public = 1',
-  ).bind(slug).first<StatusPage & { logo_url: string | null; show_subscribe: number }>();
+  ).bind(slug).first<StatusPage & { logo_url: string | null }>();
 
   if (!page) {
     return c.json({ error: 'Status page not found' }, 404);
@@ -141,35 +141,10 @@ statusPage.get('/s/:slug', async (c) => {
     title: page.title,
     description: page.description,
     logo_url: page.logo_url || null,
-    show_subscribe: page.show_subscribe ?? 1,
     overall_status,
     groups,
     incidents,
   });
-});
-
-// Subscribe to status page
-statusPage.post('/s/:slug/subscribe', async (c) => {
-  const slug = c.req.param('slug');
-  const parsed = subscribeStatusPageSchema.safeParse(await c.req.json());
-  if (!parsed.success) return c.json({ error: parsed.error.issues[0].message }, 400);
-
-  const page = await c.env.DB.prepare(
-    'SELECT id FROM status_pages WHERE slug = ? AND is_public = 1',
-  ).bind(slug).first<{ id: string }>();
-  if (!page) return c.json({ error: 'Sayfa bulunamadı' }, 404);
-
-  const token = crypto.randomUUID().replace(/-/g, '');
-
-  try {
-    await c.env.DB.prepare(
-      'INSERT INTO status_page_subscribers (id, status_page_id, email, token, confirmed) VALUES (?, ?, ?, ?, 1)',
-    ).bind(crypto.randomUUID(), page.id, parsed.data.email, token).run();
-  } catch {
-    // Already subscribed - ignore duplicate
-  }
-
-  return c.json({ success: true });
 });
 
 // Unsubscribe

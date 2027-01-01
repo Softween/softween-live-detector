@@ -80,9 +80,9 @@ export const api = {
         body: JSON.stringify({ password }),
       }),
     getNotifications: () =>
-      request<{ email_enabled: boolean; cooldown_minutes: number; webhook_url: string; webhook_enabled: boolean; slow_threshold_ms: number | null; slow_alert_enabled: boolean; telegram_bot_token: string | null; telegram_chat_id: string | null; telegram_enabled: boolean; weekly_report_enabled: boolean }>('/api/auth/notifications'),
-    updateNotifications: (data: { email_enabled: boolean; cooldown_minutes: string; webhook_url?: string; webhook_enabled?: boolean; slow_threshold_ms?: number | null; slow_alert_enabled?: boolean; telegram_bot_token?: string | null; telegram_chat_id?: string | null; telegram_enabled?: boolean; weekly_report_enabled?: boolean }) =>
-      request<{ email_enabled: boolean; cooldown_minutes: number; webhook_url: string; webhook_enabled: boolean; slow_threshold_ms: number | null; slow_alert_enabled: boolean; telegram_bot_token: string | null; telegram_chat_id: string | null; telegram_enabled: boolean; weekly_report_enabled: boolean }>('/api/auth/notifications', {
+      request<{ email_enabled: boolean; cooldown_minutes: number; webhook_url: string; webhook_enabled: boolean; slow_threshold_ms: number | null; slow_alert_enabled: boolean; telegram_bot_token: string | null; telegram_chat_id: string | null; telegram_enabled: boolean }>('/api/auth/notifications'),
+    updateNotifications: (data: { email_enabled: boolean; cooldown_minutes: string; webhook_url?: string; webhook_enabled?: boolean; slow_threshold_ms?: number | null; slow_alert_enabled?: boolean; telegram_bot_token?: string | null; telegram_chat_id?: string | null; telegram_enabled?: boolean }) =>
+      request<{ email_enabled: boolean; cooldown_minutes: number; webhook_url: string; webhook_enabled: boolean; slow_threshold_ms: number | null; slow_alert_enabled: boolean; telegram_bot_token: string | null; telegram_chat_id: string | null; telegram_enabled: boolean }>('/api/auth/notifications', {
         method: 'PUT',
         body: JSON.stringify(data),
       }),
@@ -121,8 +121,6 @@ export const api = {
         body: JSON.stringify(data),
       }),
     getPublic: (slug: string) => request<StatusPagePublic>(`/api/status-page/s/${slug}`),
-    subscribe: (slug: string, email: string) =>
-      request<{ success: boolean }>(`/api/status-page/s/${slug}/subscribe`, { method: 'POST', body: JSON.stringify({ email }) }),
   },
   heartbeats: {
     list: () => request<HeartbeatMonitor[]>('/api/heartbeat'),

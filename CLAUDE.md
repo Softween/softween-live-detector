@@ -106,7 +106,7 @@ HTTP (all methods), TCP, DNS, PING — with custom headers, keyword validation, 
 
 ### Notification Channels
 
-Email (Cloudflare Email Service), Telegram, Webhooks — with 15-min cooldown, slow response detection, weekly reports.
+Email (Cloudflare Email Service), Telegram, Webhooks — with 15-min cooldown, slow response detection.
 
 ## Cloudflare Bindings
 
