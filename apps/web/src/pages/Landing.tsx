@@ -11,8 +11,8 @@ export default function Landing() {
       ? 'Ücretsiz Uptime İzleme & Durum Sayfaları'
       : 'Free Uptime Monitoring & Status Pages',
     description: i18n.language === 'tr'
-      ? 'Web sitelerinizi 5 dakika aralıklarla izleyin. Siteleriniz çökünce anında e-posta, Discord ve Slack bildirimi alın. Ücretsiz durum sayfaları, 90 günlük geçmiş ve gömülebilir rozetler.'
-      : 'Monitor your websites with 5-minute interval checks. Get instant email, Discord & Slack alerts when sites go down. Free public status pages, 90-day uptime history, and embeddable badges.',
+      ? 'Web sitelerinizi 5 dakika aralıklarla izleyin. Siteleriniz çökünce e-posta, Discord ve Slack bildirimi alın. Ücretsiz durum sayfaları, 30 günlük geçmiş ve gömülebilir rozetler.'
+      : 'Monitor your websites with 5-minute interval checks. Get email, Discord & Slack alerts when sites go down. Free public status pages, 30-day uptime history, and embeddable badges.',
     ogType: 'website',
   });
 
@@ -147,8 +147,8 @@ export default function Landing() {
           </div>
           <p className="text-xs text-zinc-500">
             {i18n.language === 'tr'
-              ? 'E-ticaret, bankac\u0131l\u0131k, sosyal medya ve daha fazlas\u0131'
-              : 'E-commerce, banking, social media and more'}
+              ? 'E-ticaret, bankac\u0131l\u0131k, haber ve daha fazlas\u0131'
+              : 'E-commerce, banking, news and more'}
           </p>
         </Link>
 

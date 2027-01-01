@@ -225,8 +225,8 @@ export default function BlogPost() {
               </div>
               <p className="text-[11px] text-zinc-500">
                 {lang === 'tr'
-                  ? 'T\u00fcrkiye\'nin pop\u00fcler sitelerinin anl\u0131k durumunu g\u00f6r\u00fcn'
-                  : 'View real-time status of Turkey\'s popular sites'}
+                  ? 'T\u00fcrkiye\'nin pop\u00fcler sitelerinin g\u00fcncel durumunu g\u00f6r\u00fcn'
+                  : 'View the current status of Turkey\'s popular sites'}
               </p>
             </Link>
 

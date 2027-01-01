@@ -8,7 +8,7 @@ import LanguageSwitcher from '../components/ui/LanguageSwitcher';
 
 export default function Register() {
   const { t } = useTranslation();
-  useSEO({ title: 'Sign Up - Free Uptime Monitoring', description: 'Create a free account and start monitoring your websites in seconds. 5-minute checks, instant alerts, and public status pages.' });
+  useSEO({ title: 'Sign Up - Free Uptime Monitoring', description: 'Create a free account and monitor your websites: 5-minute checks, email alerts, and public status pages.' });
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

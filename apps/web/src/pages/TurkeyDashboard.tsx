@@ -34,11 +34,11 @@ export default function TurkeyDashboard() {
 
   useSEO({
     title: lang === 'tr'
-      ? 'T\u00fcrkiye Site Durum Paneli - Anl\u0131k \u0130zleme'
-      : 'Turkey Site Status Dashboard - Real-time Monitoring',
+      ? 'T\u00fcrkiye Site Durum Paneli - G\u00fcncel Durum'
+      : 'Turkey Site Status Dashboard - Current Status',
     description: lang === 'tr'
-      ? 'T\u00fcrkiye\'nin en pop\u00fcler sitelerinin anl\u0131k durumu. E-ticaret, bankac\u0131l\u0131k, sosyal medya ve daha fazlas\u0131.'
-      : 'Real-time status of Turkey\'s most popular websites. E-commerce, banking, social media and more.',
+      ? 'T\u00fcrkiye\'nin en pop\u00fcler sitelerinin g\u00fcncel durumu. E-ticaret, bankac\u0131l\u0131k, haber ve daha fazlas\u0131.'
+      : 'Current status of Turkey\'s most popular websites. E-commerce, banking, news and more.',
   });
 
   const fetchData = useCallback(() => {
@@ -103,8 +103,8 @@ export default function TurkeyDashboard() {
   function handleShare(platform: 'twitter' | 'whatsapp' | 'copy') {
     const url = window.location.href;
     const text = lang === 'tr'
-      ? 'T\u00fcrkiye\'nin en pop\u00fcler sitelerinin anl\u0131k durumu \uD83C\uDDF9\uD83C\uDDF7'
-      : 'Real-time status of Turkey\'s popular websites \uD83C\uDDF9\uD83C\uDDF7';
+      ? 'T\u00fcrkiye\'nin en pop\u00fcler sitelerinin g\u00fcncel durumu \uD83C\uDDF9\uD83C\uDDF7'
+      : 'Current status of Turkey\'s popular websites \uD83C\uDDF9\uD83C\uDDF7';
 
     if (platform === 'twitter') {
       window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
@@ -325,8 +325,8 @@ export default function TurkeyDashboard() {
           <h3 className="text-lg font-semibold text-zinc-100 mb-2">{t('turkey.monitorYourSite')}</h3>
           <p className="text-sm text-zinc-400 mb-5 max-w-md mx-auto">
             {lang === 'tr'
-              ? '5 dakikada bir otomatik kontrol, anl\u0131k bildirimler ve detayl\u0131 analitik.'
-              : 'Automated checks every 5 minutes, instant alerts, and detailed analytics.'}
+              ? '5 dakikada bir otomatik kontrol, email bildirimleri ve detayl\u0131 analitik.'
+              : 'Automated checks every 5 minutes, email alerts, and detailed analytics.'}
           </p>
           <Link
             to="/register"

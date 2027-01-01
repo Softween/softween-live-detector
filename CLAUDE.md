@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Real-time website uptime monitoring and public status page platform. Monitors HTTP/TCP/DNS/PING endpoints, tracks incidents, sends alerts, and provides a public Turkey internet infrastructure dashboard. Includes AI-powered blog generation. pnpm monorepo with 3 packages.
+Website uptime monitoring and public status page platform. Monitors HTTP/TCP/DNS/PING endpoints, tracks incidents, sends alerts, and provides a public Turkey internet infrastructure dashboard. Includes AI-powered blog generation. pnpm monorepo with 3 packages.
 
 **Live URL**: livedetector.softween.com
 
